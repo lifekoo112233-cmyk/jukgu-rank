@@ -58,14 +58,14 @@ button.small{padding:4px 9px;font-size:12px}
 .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 h2{font-size:15px;margin:26px 0 8px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.colhead{font-size:13px;font-weight:650;color:var(--sub);margin:0 2px;text-align:center}
+.colhead{font-size:14px;font-weight:650;color:var(--sub);margin:0 2px;text-align:center}
 .pod{border-radius:14px;padding:8px 10px;border:1px solid var(--line);background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center}
-.pod .rk{grid-row:1/3;font-size:12px;font-weight:700;display:flex;align-items:center}
+.pod .rk{grid-row:1/3;font-size:13px;font-weight:700;display:flex;align-items:center}
 .medal{width:30px;height:30px;flex:none}
 .pod.none .medal{opacity:.45}
-.pod .pn{font-size:16px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25}
-.pod .pa{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.3}
-.pod .pn small{color:var(--sub);font-size:11px;font-weight:500;margin-left:4px;white-space:nowrap}
+.pod .pn{font-size:17px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25}
+.pod .pa{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.3}
+.pod .pn small{color:var(--sub);font-size:12px;font-weight:500;margin-left:4px;white-space:nowrap}
 .pod.g1{background:#fbf1d6;border-color:#e3c36a}.pod.g1 .rk{color:#9a6f10}
 .pod.g2{background:#eef0f2;border-color:#c9d0d6}.pod.g2 .rk{color:#5d6a75}
 .pod.g3{background:#f8e6d6;border-color:#e6bf9e}.pod.g3 .rk{color:#9a5a2c}
@@ -80,48 +80,49 @@ h2{font-size:15px;margin:26px 0 8px}
 .box .cols+.cols{margin-top:6px}
 .rest{margin-top:14px;gap:8px 10px}
 .rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:0;align-content:center}
-.rc .rn{font-size:15px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
-.more{margin-top:10px}
-.more>summary{list-style:none;cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:11px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(#fff,#e9eee9);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.rc .rn{font-size:16px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.more{margin:6px -14px -14px;border-radius:0 0 17px 17px;overflow:hidden}
+.more>summary{list-style:none;cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:18px 0 10px;background:linear-gradient(to bottom,rgba(255,255,255,0),#eef1ee 70%)}
 .more>summary::-webkit-details-marker{display:none}
 .more>summary::after{content:' ▾'}
 .more[open]>summary{display:none}
-.more[open]>.cols{margin-bottom:10px}
-.less{cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:11px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(#fff,#e9eee9);box-shadow:0 2px 6px rgba(0,0,0,.18)}
-.pod[data-n],.rc[data-n],.dr[data-n]{cursor:pointer}
+.more[open]{margin:10px 0 0;overflow:visible}
+.more[open]>.cols{margin-bottom:8px}
+.less{cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:10px 0 2px}
+.pod[data-n],.rc[data-n]{cursor:pointer}
 .who{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .who[hidden]{display:none}
 .whoc{background:var(--bg);width:100%;max-width:520px;max-height:80vh;border-radius:18px 18px 0 0;padding:14px 14px 20px;display:flex;flex-direction:column}
 .whoh{display:flex;justify-content:space-between;align-items:center;font-size:19px;margin-bottom:10px}
 .whox{background:transparent;color:var(--sub);font-size:18px;padding:4px 8px}
 .whot{display:flex;gap:8px;margin-bottom:8px}
-.whot button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:650}
+.whot button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:15px;font-weight:650}
 .whot button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .whog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .whog>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
-.whog small{display:block;font-size:12px;color:var(--sub)}.whog b{font-size:14px}
+.whog small{display:block;font-size:13px;color:var(--sub)}.whog b{font-size:14px}
 .whol{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
-.wr{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.wr{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px}
 .wr:last-child{border-bottom:0}.wr span:first-child{flex:1}
-.wr small{color:var(--sub);font-size:11px;margin-left:3px}
-.wn{color:var(--sub);font-size:13px}
-.wr2{display:block}.wl{display:flex;justify-content:space-between;gap:8px}.wm{font-size:12px;color:var(--sub);margin-top:2px;word-break:break-all}
+.wr small{color:var(--sub);font-size:12px;margin-left:3px}
+.wn{color:var(--sub);font-size:14px}
+.wr2{display:block}.wl{display:flex;justify-content:space-between;gap:8px}.wm{font-size:13px;color:var(--sub);margin-top:2px;word-break:break-all}
 .wt{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green)}
 .wt.s{background:#fbeccd;color:#8a5a00}
-.tot{margin:14px 2px 0;font-size:15px;font-weight:700;color:var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.tot{margin:14px 2px 0;font-size:16px;font-weight:700;color:var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
 .tot b{font-weight:800;font-variant-numeric:tabular-nums;display:block}
 .tot .tl{cursor:pointer}
 .tot .tl b::after{content:' ›';color:var(--sub);font-weight:400}
-.tot .bal{grid-column:1/-1;color:var(--green);font-size:18px}
+.tot .bal{grid-column:1/-1;color:var(--green);font-size:19px}
 .tot .bal b{display:inline}
-.rc .rn small{color:var(--sub);font-size:11px;font-weight:500;margin-left:5px}
-.rc .ra{font-size:13px;font-variant-numeric:tabular-nums}
+.rc .rn small{color:var(--sub);font-size:12px;font-weight:500;margin-left:5px}
+.rc .ra{font-size:14px;font-variant-numeric:tabular-nums}
 .tot .lb{color:var(--green)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
-.day>.dayh,.day>summary{padding:11px 14px;font-weight:650;font-size:14px;display:flex;justify-content:space-between;gap:8px;cursor:default;list-style:none}
+.day>.dayh,.day>summary{padding:11px 14px;font-weight:650;font-size:15px;display:flex;justify-content:space-between;gap:8px;cursor:default;list-style:none}
 .day>summary{cursor:pointer;color:var(--sub);font-weight:500}
 .day>summary::-webkit-details-marker{display:none}
-.day .dr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}
+.day .dr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
 .day.latest{border-color:#cfe5d8}
 .day.latest>.dayh{background:var(--green-soft);color:var(--green)}
 .tag.o{background:#e9ecef;color:#5d6a75}
@@ -129,17 +130,17 @@ h2{font-size:15px;margin:26px 0 8px}
 .calh{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
 .calh button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:2px 12px;font-size:16px;line-height:1.3}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cw{font-size:11px;color:var(--sub);text-align:center;padding-bottom:2px}
-.cd{min-height:48px;border-radius:9px;border:2px solid transparent;font-size:12px;text-align:center;padding-top:3px;display:flex;flex-direction:column;align-items:center}
+.cw{font-size:12px;color:var(--sub);text-align:center;padding-bottom:2px}
+.cd{min-height:48px;border-radius:9px;border:2px solid transparent;font-size:13px;text-align:center;padding-top:3px;display:flex;flex-direction:column;align-items:center}
 .cd .am{font-size:9.5px;font-weight:800;color:#c0392b;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .cd.play{border-color:#d64545;background:#fff3f1}
 .cd.today .dn{color:var(--green);font-weight:800;text-decoration:underline}
-.total{margin:12px 2px 0;font-size:17px;font-weight:800}
+.total{margin:12px 2px 0;font-size:18px;font-weight:800}
 .total span{color:#c0392b}
 .recent{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.recent li{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.recent li{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
 .recent li:last-child{border-bottom:0}
-.recent .d{color:var(--sub);font-size:12px}
+.recent .d{color:var(--sub);font-size:13px}
 .empty{color:var(--sub);text-align:center;padding:28px 0;font-size:14px}
 footer{margin-top:28px;text-align:center}
 footer button{font-size:12px}
@@ -166,8 +167,8 @@ footer button{font-size:12px}
   <section class="box">
     <div class="cols"><div class="colhead">게임비</div><div class="colhead">찬조(후원)</div></div>
     <div class="cols" id="pods"></div>
+    <div id="rest"></div>
   </section>
-  <div id="rest"></div>
   <div class="tot" id="tot"></div>
 
   <h2>최근경기</h2>
@@ -335,7 +336,7 @@ function render(){
   $('#games').innerHTML = keys.length ? keys.slice(0,5).map((k,i)=>{
     const rows=rankOf(playDays[k]); const [y,m,dd]=k.split('-').map(Number);
     const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span>${won(sum(playDays[k]))}</span>`;
-    const body=rows.map(r=>`<div class="dr" data-n="${esc(r.name)}"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
+    const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
     return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
   }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 하루에 ${MIN_PLAYERS}명 이상 입금되면 경기한 날로 기록돼요</small></div>`;
 
@@ -430,13 +431,10 @@ function showList(kind){
 function showWho(n,kind){
   if(!STATS) return; const S=STATS, a=S.att[n]||new Set(), st=S.streak(n);
   kind=kind==='sponsor'?'sponsor':'game';
-  const all=S.entries.filter(x=>x.n===n);
-  const g=all.filter(x=>x.k==='game').reduce((t,x)=>t+x.a,0), sp=all.filter(x=>x.k==='sponsor').reduce((t,x)=>t+x.a,0);
-  const es=all.filter(x=>x.k===kind).sort((x,y)=>y.w.localeCompare(x.w));
-  const pct=S.N?Math.round(a.size/S.N*100):0;
+  const es=S.entries.filter(x=>x.n===n&&x.k===kind).sort((x,y)=>y.w.localeCompare(x.w));
+  const tot=es.reduce((t,x)=>t+x.a,0), pct=S.N?Math.round(a.size/S.N*100):0;
   const info=kind==='game'?`<div><small>출석</small><b>${a.size}/${S.N}회 · ${pct}%</b></div><div><small>연속 출석</small><b>최장 ${st.best} · 현재 ${st.cur}</b></div>`:`<div><small>찬조 횟수</small><b>${es.length}번</b></div><div><small>1회 최고</small><b>${won(Math.max(0,...es.map(x=>x.a)))}</b></div>`;
-  $('#whoc').innerHTML=`<div class="whoh"><b>${esc(n)}</b><button class="whox" aria-label="닫기">✕</button></div>
-  <div class="whot"><button data-wk="game" class="${kind==='game'?'on':''}">게임비 ${won(g)}</button><button data-wk="sponsor" class="${kind==='sponsor'?'on':''}">찬조 ${won(sp)}</button></div>
+  $('#whoc').innerHTML=`<div class="whoh"><b>${esc(n)} · ${kind==='game'?'게임비':'찬조'} ${won(tot)}</b><button class="whox" aria-label="닫기">✕</button></div>
   <div class="whog">${info}</div>
   <div class="whol">${es.map(x=>`<div class="wr"><span>${S.wd(x.w)}</span><b>${won(x.a)}</b></div>`).join('')||'<div class="empty">내역이 없어요</div>'}</div>`;
   $('#who').dataset.n=n; $('#who').hidden=false; document.body.style.overflow='hidden';
