@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>족구 게임비 순위</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6f4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="족구순위">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{
   --bg:#f5f2ea; --card:#ffffff; --ink:#1c2a22; --sub:#6b776f; --line:#e4dfd2;
@@ -308,6 +316,11 @@ $('#loginBtn').onclick=async()=>{
 };
 $('#logoutBtn').onclick=()=>DEMO?setAdmin(false):auth.signOut();
 function setAdmin(v){ isAdmin=v; $('#loginBox').hidden=v; $('#adminBody').hidden=!v; render(); }
+
+/* ===== 홈 화면 앱 (서비스 워커) ===== */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 
 /* ===== 시작 ===== */
 if(DEMO){
