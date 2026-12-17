@@ -83,26 +83,22 @@ h2{font-size:15px;margin:26px 0 8px}
 .rest{margin-top:14px;gap:8px 10px}
 .rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:0;align-content:center}
 .rc .rn{font-size:15px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
-.more{margin-top:8px}
-.more summary{list-style:none;cursor:pointer;text-align:center;font-size:13px;font-weight:650;color:var(--green);padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.more summary::-webkit-details-marker{display:none}
-.more[open] summary{margin-bottom:8px}
-.more[open] summary::after{content:' ▴'}
-.more:not([open]) summary::after{content:' ▾'}
-.rc .rn small{color:var(--sub);font-size:11px;font-weight:500;margin-left:5px}
-.rc .ra{font-size:13px;font-variant-numeric:tabular-nums}
-.tot{margin:14px 2px 0;font-size:16px;font-weight:700;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px 16px}
-.tot b{font-weight:800;font-variant-numeric:tabular-nums}
+.more{margin-top:10px}
+.more>summary{list-style:none;cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:11px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(#fff,#e9eee9);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:' ▾'}
+.more[open]>summary{display:none}
+.more[open]>.cols{margin-bottom:10px}
+.less{cursor:pointer;text-align:center;font-size:14px;font-weight:700;color:var(--green);padding:11px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(#fff,#e9eee9);box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .pod[data-n],.rc[data-n],.dr[data-n]{cursor:pointer}
-.funs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.fr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
-.fi{font-size:22px;line-height:1.1}
-.fb{min-width:0}.ft{font-size:12px;color:var(--sub)}.fv{font-size:15px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}.fs{font-size:12px;color:var(--sub)}
 .who{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .who[hidden]{display:none}
 .whoc{background:var(--bg);width:100%;max-width:520px;max-height:80vh;border-radius:18px 18px 0 0;padding:14px 14px 20px;display:flex;flex-direction:column}
 .whoh{display:flex;justify-content:space-between;align-items:center;font-size:19px;margin-bottom:10px}
 .whox{background:transparent;color:var(--sub);font-size:18px;padding:4px 8px}
+.whot{display:flex;gap:8px;margin-bottom:8px}
+.whot button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:650}
+.whot button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .whog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .whog>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .whog small{display:block;font-size:12px;color:var(--sub)}.whog b{font-size:14px}
@@ -111,7 +107,12 @@ h2{font-size:15px;margin:26px 0 8px}
 .wr:last-child{border-bottom:0}.wr span:first-child{flex:1}
 .wt{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green)}
 .wt.s{background:#fbeccd;color:#8a5a00}
-.tot .bal{flex-basis:100%;color:var(--green);font-size:18px}
+.tot{margin:14px 2px 0;font-size:15px;font-weight:700;color:var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.tot b{font-weight:800;font-variant-numeric:tabular-nums;display:block}
+.tot .bal{grid-column:1/-1;color:var(--green);font-size:18px}
+.tot .bal b{display:inline}
+.rc .rn small{color:var(--sub);font-size:11px;font-weight:500;margin-left:5px}
+.rc .ra{font-size:13px;font-variant-numeric:tabular-nums}
 .tot .lb{color:var(--green)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
 .day>.dayh,.day>summary{padding:11px 14px;font-weight:650;font-size:14px;display:flex;justify-content:space-between;gap:8px;cursor:default;list-style:none}
@@ -165,9 +166,6 @@ footer button{font-size:12px}
   </section>
   <div class="tot" id="tot"></div>
   <div id="rest"></div>
-
-  <h2>재미 기록</h2>
-  <div id="fun"></div>
 
   <h2>최근경기</h2>
   <div id="games"></div>
@@ -313,16 +311,16 @@ function render(){
   };
   const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other'), wdr=valid.filter(d=>d.kind==='withdraw'), intr=valid.filter(d=>d.kind==='interest');
   const gr=rankOf(game), sr=rankOf(spon);
-  const cell=(r,i)=> r
-    ? `<div class="pod g${Math.min(r.rk,3)}" data-n="${esc(r.name)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="pa">${won(r.total)}</div></div>`
+  const cell=(r,i,K)=> r
+    ? `<div class="pod g${Math.min(r.rk,3)}" data-n="${esc(r.name)}" data-k="${K}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="pa">${won(r.total)}</div></div>`
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
-  $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
+  $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i,'game')+cell(sr[i],i,'sponsor')).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
-  $('#tot').innerHTML=`<span class="lb">누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span>출금 <b>${won(sum(wdr))}</b></span>`:''}<span class="bal">현재금액 <b>${won(sum(game)+sum(spon)+sum(other)+sum(intr)-sum(wdr))}</b></span>`;
-  const rc=r=>r?`<div class="rc" data-n="${esc(r.name)}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
-  const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3])+rc(sr[a+k+3])).join('');
+  $('#tot').innerHTML=`<span class="lb">누계</span><span></span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span>출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(game)+sum(spon)+sum(other)+sum(intr)-sum(wdr))}</b></span>`;
+  const rc=(r,K)=>r?`<div class="rc" data-n="${esc(r.name)}" data-k="${K}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
+  const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3],'game')+rc(sr[a+k+3],'sponsor')).join('');
   const wasOpen=!!document.querySelector('#rest details[open]');
-  $('#rest').innerHTML=restN>0?'<div class="cols rest">'+rowsHtml(0,Math.min(2,restN))+'</div>'+(restN>2?`<details class="more"${wasOpen?' open':''}><summary>더 보기</summary><div class="cols rest">${rowsHtml(2,restN)}</div></details>`:''):'';
+  $('#rest').innerHTML=restN>0?'<div class="cols rest">'+rowsHtml(0,Math.min(2,restN))+'</div>'+(restN>2?`<details class="more"${wasOpen?' open':''}><summary>더 보기</summary><div class="cols rest">${rowsHtml(2,restN)}</div><div class="less">접기 ▴</div></details>`:''):'';
 
   // 경기일: 그날 게임비를 입금한 사람(표시 이름 기준)이 MIN_PLAYERS명 이상이면 족구를 한 날로 간주
   const byDay={};
@@ -356,23 +354,6 @@ function render(){
   const streak=n=>{ let best=0,run=0; for(const k of asc){ if(att[n]&&att[n].has(k)){run++;best=Math.max(best,run);} else run=0; } return {best,cur:run}; };
   const wd=k=>{const [y,m,dd]=k.split('-').map(Number);return m+'/'+dd+' ('+wk[new Date(y,m-1,dd).getDay()]+')';};
   STATS={N,att,streak,wd,entries:valid.filter(d=>d.kind==='game'||d.kind==='sponsor').map(d=>({n:disp(d.name),k:d.kind,a:d.amount,w:(d.when||'').slice(0,10)}))};
-  const names=Object.keys(att);
-  const top=(f)=>{ let b=-1,l=[]; for(const n of names){const v=f(n); if(v>b){b=v;l=[n];} else if(v===b) l.push(n);} return {v:b,l}; };
-  const tn=l=>l.length>3?l.slice(0,3).join('·')+' 외 '+(l.length-3)+'명':l.join('·');
-  const recs=[];
-  if(N){
-    const a=top(n=>att[n].size); recs.push(['🏅','출석왕',tn(a.l),a.v+'회 / 경기 '+N+'회']);
-    const st=top(n=>streak(n).best); recs.push(['🔥','최장 연속 출석',tn(st.l),st.v+'경기 연속']);
-    const full=names.filter(n=>att[n].size===N); recs.push(['💯','개근',full.length?tn(full):'아직 없음',full.length?'경기 '+N+'회 모두 참석':'']);
-    const big=asc.reduce((b,k)=>new Set(playDays[k].map(d=>disp(d.name))).size>(b?new Set(playDays[b].map(d=>disp(d.name))).size:-1)?k:b,null);
-    recs.push(['👥','가장 많이 모인 날',wd(big),new Set(playDays[big].map(d=>disp(d.name))).size+'명']);
-    const rich=asc.reduce((b,k)=>sum(playDays[k])>(b?sum(playDays[b]):-1)?k:b,null);
-    recs.push(['💰','게임비 최고의 날',wd(rich),won(sum(playDays[rich]))]);
-    const avg=asc.reduce((t,k)=>t+new Set(playDays[k].map(d=>disp(d.name))).size,0)/N;
-    recs.push(['📊','평균 참석 인원',avg.toFixed(1)+'명','경기 '+N+'회 기준']);
-  }
-  if(spon.length){ const m=spon.reduce((b,d)=>d.amount>b.amount?d:b,spon[0]); recs.push(['🎁','최고 찬조 (1회)',disp(m.name),won(m.amount)+' · '+(m.when||'').slice(5,10).replace('-','/')]); const sc={}; spon.forEach(d=>{const k=disp(d.name);sc[k]=(sc[k]||0)+1;}); const mx=Math.max(...Object.values(sc)); recs.push(['🤝','찬조 최다 횟수',tn(Object.keys(sc).filter(k=>sc[k]===mx)),mx+'번']); }
-  $('#fun').innerHTML=recs.length?'<div class="funs">'+recs.map(r=>`<div class="fr"><div class="fi">${r[0]}</div><div class="fb"><div class="ft">${r[1]}</div><div class="fv">${esc(r[2])}</div><div class="fs">${esc(r[3])}</div></div></div>`).join('')+'</div>':'<div class="empty">아직 기록이 없어요</div>';
   $('#cnt').innerHTML=`총 경기 <span>${keys.length}회</span>`;
   $('#updated').textContent='';
 
@@ -426,20 +407,27 @@ $('#mAdd').onclick=async()=>{
   await store.addDeposit({name,amount,kind:$('#mKind').value,when:day+' 00:00',manual:true,title:null,text:null});
   $('#mName').value=''; $('#mAmt').value='';
 };
-function showWho(n){
+function showWho(n,kind){
   if(!STATS) return; const S=STATS, a=S.att[n]||new Set(), st=S.streak(n);
-  const es=S.entries.filter(x=>x.n===n).sort((x,y)=>y.w.localeCompare(x.w));
-  const g=es.filter(x=>x.k==='game').reduce((t,x)=>t+x.a,0), sp=es.filter(x=>x.k==='sponsor').reduce((t,x)=>t+x.a,0);
+  kind=kind==='sponsor'?'sponsor':'game';
+  const all=S.entries.filter(x=>x.n===n);
+  const g=all.filter(x=>x.k==='game').reduce((t,x)=>t+x.a,0), sp=all.filter(x=>x.k==='sponsor').reduce((t,x)=>t+x.a,0);
+  const es=all.filter(x=>x.k===kind).sort((x,y)=>y.w.localeCompare(x.w));
   const pct=S.N?Math.round(a.size/S.N*100):0;
+  const info=kind==='game'?`<div><small>출석</small><b>${a.size}/${S.N}회 · ${pct}%</b></div><div><small>연속 출석</small><b>최장 ${st.best} · 현재 ${st.cur}</b></div>`:`<div><small>찬조 횟수</small><b>${es.length}번</b></div><div><small>1회 최고</small><b>${won(Math.max(0,...es.map(x=>x.a)))}</b></div>`;
   $('#whoc').innerHTML=`<div class="whoh"><b>${esc(n)}</b><button class="whox" aria-label="닫기">✕</button></div>
-  <div class="whog"><div><small>게임비</small><b>${won(g)}</b></div><div><small>찬조</small><b>${won(sp)}</b></div><div><small>출석</small><b>${a.size}/${S.N}회 · ${pct}%</b></div><div><small>연속 출석</small><b>최장 ${st.best} · 현재 ${st.cur}</b></div></div>
-  <div class="whol">${es.map(x=>`<div class="wr"><span>${S.wd(x.w)}</span><span class="wt${x.k==='sponsor'?' s':''}">${KIND[x.k]}</span><b>${won(x.a)}</b></div>`).join('')||'<div class="empty">내역이 없어요</div>'}</div>`;
-  $('#who').hidden=false; document.body.style.overflow='hidden';
+  <div class="whot"><button data-wk="game" class="${kind==='game'?'on':''}">게임비 ${won(g)}</button><button data-wk="sponsor" class="${kind==='sponsor'?'on':''}">찬조 ${won(sp)}</button></div>
+  <div class="whog">${info}</div>
+  <div class="whol">${es.map(x=>`<div class="wr"><span>${S.wd(x.w)}</span><b>${won(x.a)}</b></div>`).join('')||'<div class="empty">내역이 없어요</div>'}</div>`;
+  $('#who').dataset.n=n; $('#who').hidden=false; document.body.style.overflow='hidden';
 }
 document.addEventListener('click',e=>{
   const w=$('#who');
-  if(!w.hidden){ if(e.target===w||e.target.closest('.whox')){ w.hidden=true; document.body.style.overflow=''; } return; }
-  const t=e.target.closest('[data-n]'); if(t) showWho(t.dataset.n);
+  if(!w.hidden){
+    const tb=e.target.closest('[data-wk]'); if(tb){ showWho(w.dataset.n,tb.dataset.wk); return; }
+    if(e.target===w||e.target.closest('.whox')){ w.hidden=true; document.body.style.overflow=''; } return; }
+  const t=e.target.closest('[data-n]'); if(t) showWho(t.dataset.n,t.dataset.k);
+  const lb=e.target.closest('.less'); if(lb){ const d=lb.closest('details'); d.open=false; d.scrollIntoView({block:'center'}); }
 });
 document.addEventListener('click',async e=>{
   const t=e.target; if(!(t instanceof HTMLElement)) return;
