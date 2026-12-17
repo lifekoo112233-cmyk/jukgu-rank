@@ -372,6 +372,7 @@ function renderAdmin(all){
       <div>
         <select data-kindsel="${d.id}" aria-label="구분">${Object.entries(KIND).map(([v,l])=>`<option value="${v}"${d.kind===v?' selected':''}>${l}</option>`).join('')}</select>
         <button class="ghost small" data-edit="${d.id}">수정</button>
+        ${d.bad||d.kind==="withdraw"||d.kind==="interest"?'':`<button class="ghost small" data-split="${d.id}">금액나누기</button>`}
         <button class="ghost small" data-hide="${d.id}">${d.hidden?'보이기':'숨김'}</button>
         <button class="danger small" data-rm="${d.id}">삭제</button>
       </div>
@@ -438,6 +439,16 @@ document.addEventListener('click',async e=>{
   }
   else if(t.dataset.rm){ if(confirm('이 입금 내역을 삭제할까요?')) await store.remove(t.dataset.rm); }
   else if(t.dataset.hide){ const d=deposits.find(x=>x.id===t.dataset.hide); await store.patch(d.id,{hidden:!d.hidden}); }
+  else if(t.dataset.split){
+    const cur=normalize().find(x=>x.id===t.dataset.split); if(!cur||cur.bad) return;
+    const a=prompt(`${cur.name} ${cur.amount.toLocaleString('ko-KR')}원 중 찬조로 나눌 금액(숫자)`,''); if(a===null) return;
+    const x=parseInt(String(a).replace(/,/g,''),10);
+    if(!x||x<=0||x>=cur.amount){ alert('나눌 금액은 0보다 크고 '+cur.amount.toLocaleString('ko-KR')+'원보다 작아야 해요.'); return; }
+    const rest=cur.amount-x;
+    if(!confirm(`${cur.name}: ${KIND[cur.kind]} ${rest.toLocaleString('ko-KR')}원 + 찬조 ${x.toLocaleString('ko-KR')}원 으로 나눌까요?`)) return;
+    await store.patch(cur.id,{name:cur.name,amount:rest});
+    await store.addDeposit({name:cur.name,amount:x,kind:'sponsor',when:cur.when,manual:true,title:null,text:null});
+  }
   else if(t.dataset.edit){
     const cur=normalize().find(x=>x.id===t.dataset.edit);
     const name=prompt('입금자 이름',cur.name||''); if(name===null) return;
