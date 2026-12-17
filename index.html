@@ -35,6 +35,19 @@ button.small{padding:4px 9px;font-size:12px}
 .nm small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 h2{font-size:15px;margin:26px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.colhead{font-size:13px;font-weight:650;color:var(--sub);margin:0 2px}
+.pod{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card);min-height:86px}
+.pod .rk{font-size:12px;font-weight:700}
+.pod .pn{font-size:17px;font-weight:700;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
+.pod .pa{font-size:14px;font-variant-numeric:tabular-nums;margin-top:2px}
+.pod .pa small{color:var(--sub);font-size:12px}
+.pod.g1{background:#fbf1d6;border-color:#e3c36a}.pod.g1 .rk{color:#9a6f10}
+.pod.g2{background:#eef0f2;border-color:#c9d0d6}.pod.g2 .rk{color:#5d6a75}
+.pod.g3{background:#f8e6d6;border-color:#e6bf9e}.pod.g3 .rk{color:#9a5a2c}
+.pod.none{background:transparent;border-style:dashed;color:var(--sub)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green);margin-left:4px;vertical-align:1px}
+.tag.s{background:#fbf1d6;color:#9a6f10}
 .recent{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .recent li{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
 .recent li:last-child{border-bottom:0}
@@ -63,15 +76,18 @@ footer button{font-size:12px}
   <div id="demoBox"></div>
 
   <div class="summary">
-    <div class="stat"><b id="sTotal">0원</b><span>모인 금액</span></div>
-    <div class="stat"><b id="sCount">0건</b><span>입금 횟수 · <span id="sPeople">0</span>명</span></div>
+    <div class="stat"><b id="sGame">0원</b><span>게임비 · <span id="sGameN">0</span>건</span></div>
+    <div class="stat"><b id="sSpon">0원</b><span>찬조(후원) · <span id="sSponN">0</span>건</span></div>
   </div>
 
   <div class="bar">
     <select id="period"></select>
   </div>
 
-  <ol class="rank" id="rank"></ol>
+  <h2 style="margin-top:6px">처인족구회 기둥</h2>
+  <div class="cols"><div class="colhead">게임비</div><div class="colhead">찬조(후원)</div></div>
+  <div class="cols" id="pods" style="margin-top:6px"></div>
+  <div id="rest"></div>
 
   <h2>최근 입금</h2>
   <ul class="recent" id="recent"></ul>
@@ -102,6 +118,7 @@ footer button{font-size:12px}
       <div class="row">
         <input id="mName" placeholder="이름">
         <input id="mAmt" type="number" inputmode="numeric" placeholder="금액">
+        <select id="mKind"><option value="game">게임비</option><option value="sponsor">찬조</option></select>
         <input id="mWhen" type="date">
         <button id="mAdd">추가</button>
       </div>
@@ -135,7 +152,7 @@ const FIREBASE_CONFIG = {
 
 /* ===== 카카오뱅크 알림 해석 (원문은 그대로 저장되므로, 규칙을 고치면 과거 내역도 다시 해석됩니다) ===== */
 function parseKakao(title, text){
-  const t = ((title||'')+' '+(text||'')).replace(/\s+/g,' ').trim();
+  const t = ((title||'')+' '+(text||'')).replace(/찬조/g,' ').replace(/\s+/g,' ').trim();
   if(!/입금/.test(t) || /(?<!입)출금|취소/.test(t)) return null;
   const am = t.match(/([\d,]{1,12})\s*원/);
   if(!am) return null;
@@ -172,6 +189,7 @@ function normalize(){
   const seen=new Set(), out=[];
   for(const d of deposits){
     let name=d.name, amount=d.amount, bad=false;
+    if(d.name==null && /(?<!입)출금/.test((d.title||'')+' '+(d.text||''))) continue;   // 출금 알림은 기록에서 제외
     if(name==null || amount==null){
       const p=parseKakao(d.title,d.text);
       if(p){ if(name==null) name=p.name; if(amount==null) amount=p.amount; }
@@ -182,7 +200,8 @@ function normalize(){
       if(seen.has(key)) continue; seen.add(key);
     }
     const wn=normWhen(d.when);
-    out.push({...d,when:wn,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
+    const kind=d.kind||(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':'game');
+    out.push({...d,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
   }
   out.sort((a,b)=>(b.when||'').localeCompare(a.when||''));
   return out;
@@ -199,26 +218,30 @@ function render(){
   sel.value = (cur==='all'||months.includes(cur))?cur:'all'; period=sel.value;
 
   const list = period==='all'?valid:valid.filter(d=>d.month===period);
-  const agg={};
-  for(const d of list){
-    const k=disp(d.name); const a=agg[k]||(agg[k]={name:k,total:0,count:0,last:'',froms:new Set()});
-    a.total+=d.amount; a.count++; a.froms.add(d.name); if((d.when||'')>a.last) a.last=d.when||'';
-  }
-  const rows=Object.values(agg).sort((a,b)=>b.total-a.total||b.count-a.count||a.name.localeCompare(b.name,'ko'));
-  const max=rows.length?rows[0].total:1;
-  let rk=0, prev=null;
-  $('#rank').innerHTML = rows.length? rows.map((r,i)=>{
-    if(prev===null||r.total!==prev) rk=i+1; prev=r.total;
-    const sub=[r.count+'회', r.last?r.last.slice(5,10).replace('-','/')+' 마지막':''].filter(Boolean).join(' · ');
-    return `<li class="r${rk}"><div class="fill" style="width:${Math.max(4,r.total/max*100)}%"></div>
-      <div class="no">${rk}</div><div class="nm">${esc(r.name)}<small>${sub}</small></div><div class="amt">${won(r.total)}</div></li>`;
-  }).join('') : '<div class="empty">아직 입금 내역이 없어요</div>';
+  const rankOf=l=>{
+    const agg={};
+    for(const d of l){
+      const k=disp(d.name); const a=agg[k]||(agg[k]={name:k,total:0,count:0});
+      a.total+=d.amount; a.count++;
+    }
+    const rows=Object.values(agg).sort((x,y)=>y.total-x.total||y.count-x.count||x.name.localeCompare(y.name,'ko'));
+    let rk=0,prev=null; rows.forEach((r,i)=>{ if(prev===null||r.total!==prev) rk=i+1; prev=r.total; r.rk=rk; });
+    return rows;
+  };
+  const game=list.filter(d=>d.kind!=='sponsor'), spon=list.filter(d=>d.kind==='sponsor');
+  const gr=rankOf(game), sr=rankOf(spon);
+  const cell=(r,i)=> r
+    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
+    : `<div class="pod none"><div class="rk">${i+1}등</div><div class="pn">-</div></div>`;
+  $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
+  const restList=(title,rows)=>rows.length?`<h2>${title}</h2><ol class="rank">`+rows.map(r=>
+    `<li><div class="no">${r.rk}</div><div class="nm">${esc(r.name)}<small>${r.count}회</small></div><div class="amt">${won(r.total)}</div></li>`).join('')+'</ol>':'';
+  $('#rest').innerHTML=restList('게임비 4등 이하',gr.slice(3))+restList('찬조(후원) 4등 이하',sr.slice(3));
 
-  $('#sTotal').textContent=won(list.reduce((s,d)=>s+d.amount,0));
-  $('#sCount').textContent=list.length+'건';
-  $('#sPeople').textContent=rows.length;
+  $('#sGame').textContent=won(game.reduce((s,d)=>s+d.amount,0)); $('#sGameN').textContent=game.length;
+  $('#sSpon').textContent=won(spon.reduce((s,d)=>s+d.amount,0)); $('#sSponN').textContent=spon.length;
   $('#recent').innerHTML = valid.slice(0,10).map(d=>
-    `<li><span>${esc(disp(d.name))} <span class="d">${esc((d.when||'').slice(5,16))}</span></span><b>${won(d.amount)}</b></li>`).join('')
+    `<li><span>${esc(disp(d.name))}<span class="tag ${d.kind==='sponsor'?'s':''}">${d.kind==='sponsor'?'찬조':'게임비'}</span> <span class="d">${esc((d.when||'').slice(5,16))}</span></span><b>${won(d.amount)}</b></li>`).join('')
     || '<li class="d">내역 없음</li>';
   $('#updated').textContent='입금이 확인되면 자동으로 반영됩니다';
 
@@ -233,8 +256,9 @@ function renderAdmin(all){
     || '<div class="note">등록된 별칭 없음</div>';
   $('#depList').innerHTML=all.map(d=>`
     <div class="dep ${d.bad?'bad':''} ${d.hidden?'hid':''}">
-      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}</div>
+      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':''}">${d.kind==='sponsor'?'찬조':'게임비'}</span></div>
       <div>
+        <button class="ghost small" data-kind="${d.id}">${d.kind==='sponsor'?'게임비로':'찬조로'}</button>
         <button class="ghost small" data-edit="${d.id}">수정</button>
         <button class="ghost small" data-hide="${d.id}">${d.hidden?'보이기':'숨김'}</button>
         <button class="danger small" data-rm="${d.id}">삭제</button>
@@ -261,13 +285,14 @@ $('#aAdd').onclick=async()=>{
 $('#mAdd').onclick=async()=>{
   const name=$('#mName').value.trim(), amount=parseInt($('#mAmt').value,10); if(!name||!amount) return;
   const day=$('#mWhen').value||new Date().toISOString().slice(0,10);
-  await store.addDeposit({name,amount,when:day+' 00:00',manual:true,title:null,text:null});
+  await store.addDeposit({name,amount,kind:$('#mKind').value,when:day+' 00:00',manual:true,title:null,text:null});
   $('#mName').value=''; $('#mAmt').value='';
 };
 document.addEventListener('click',async e=>{
   const t=e.target; if(!(t instanceof HTMLElement)) return;
   if(t.dataset.delAlias){ delete aliases[t.dataset.delAlias]; await store.saveAliases(); }
   else if(t.dataset.rm){ if(confirm('이 입금 내역을 삭제할까요?')) await store.remove(t.dataset.rm); }
+  else if(t.dataset.kind){ const cur=normalize().find(x=>x.id===t.dataset.kind); await store.patch(cur.id,{kind:cur.kind==='sponsor'?'game':'sponsor'}); }
   else if(t.dataset.hide){ const d=deposits.find(x=>x.id===t.dataset.hide); await store.patch(d.id,{hidden:!d.hidden}); }
   else if(t.dataset.edit){
     const cur=normalize().find(x=>x.id===t.dataset.edit);
@@ -291,6 +316,9 @@ if(DEMO){
   const kb=(n,a,w,i)=>({id:'d'+i,title:'입금 '+a.toLocaleString()+'원',text:n+' → 내 모임통장',when:w});
   deposits=[kb('구명호',3000,day(0),1),kb('김사랑',4000,day(1),2),kb('홍길동',1000,day(2),3),kb('구명호',2000,day(4),4),
             kb('이철수',5000,day(5),5),kb('홍길동',1000,day(9),6),kb('김사랑',3000,day(35),7),kb('구명호',1000,day(40),8),
+            {id:'s1',title:'입금 10,000원',text:'박민수 찬조 → 입출금통장(3793)',when:day(6)},
+            {id:'s2',title:'입금 5,000원',text:'홍길동찬조 → 입출금통장(3793)',when:day(8)},
+            {id:'s3',title:'입금 3,000원',text:'이철수 찬조 → 입출금통장(3793)',when:day(12)},
             {id:'d9',title:'카카오뱅크',text:'알 수 없는 형식의 알림',when:day(3)}];
   aliases={'구명호':'가장동대장'};
   $('#loginBox').hidden=true; $('#adminBody').hidden=false; isAdmin=true;
