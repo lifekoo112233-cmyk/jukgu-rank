@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>처인족구회 기둥들</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f6f4a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,9 +23,9 @@
   --green:#1f6f4a; --green-soft:#e3f1e8; --gold:#c8962b; --silver:#8d98a3; --bronze:#b0703c; --red:#b3402f;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;line-height:1.45}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;line-height:1.45}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-header h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.02em}
+header h1{font-family:'Black Han Sans','Pretendard',sans-serif;font-weight:400;font-size:25px;margin:2px 0 2px;letter-spacing:-.01em}
 header p{margin:0;color:var(--sub);font-size:13px}
 .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -46,7 +51,10 @@ h2{font-size:15px;margin:26px 0 8px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .colhead{font-size:13px;font-weight:650;color:var(--sub);margin:0 2px}
 .pod{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card);min-height:86px}
-.pod .rk{font-size:12px;font-weight:700}
+.pod .rk{font-size:12px;font-weight:700;display:flex;align-items:center}
+.medal{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-right:6px;line-height:1}
+.m1{background:#e6b93a;color:#5c3f00}.m2{background:#c3cbd2;color:#36424c}.m3{background:#cf8b55;color:#3f220c}
+.pod.none .medal{opacity:.45}
 .pod .pn{font-size:17px;font-weight:700;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
 .pod .pa{font-size:14px;font-variant-numeric:tabular-nums;margin-top:2px}
 .pod .pa small{color:var(--sub);font-size:12px}
@@ -223,6 +231,7 @@ function normalize(){
 }
 const disp = n=>aliases[n]||n;
 
+const MEDAL=['금','은','동'];
 const KIND={game:'게임비',sponsor:'찬조',other:'기타후원'};
 function render(){
   const all = normalize();
@@ -240,8 +249,8 @@ function render(){
   const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other');
   const gr=rankOf(game), sr=rankOf(spon);
   const cell=(r,i)=> r
-    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
-    : `<div class="pod none"><div class="rk">${i+1}등</div><div class="pn">-</div></div>`;
+    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk"><span class="medal m${Math.min(r.rk,3)}">${MEDAL[Math.min(r.rk,3)-1]}</span>${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
+    : `<div class="pod none"><div class="rk"><span class="medal m${i+1}">${MEDAL[i]}</span>${i+1}등</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
   $('#tot').innerHTML=`<span>누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>`;
