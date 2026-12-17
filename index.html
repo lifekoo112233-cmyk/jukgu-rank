@@ -104,6 +104,11 @@ h2{font-size:15px;margin:26px 0 8px}
 .pod[data-n],.rc[data-n]{cursor:pointer}
 .who{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .who[hidden]{display:none}
+.insm{align-items:center}
+.whoc.insc{border-radius:22px;max-width:320px;margin:0 20px;align-items:center;text-align:center;gap:6px;padding:22px 20px}
+.insc img{width:72px;height:72px}.insc b{font-size:18px}.insc p{margin:0 0 8px;color:var(--sub);font-size:14px}
+.inst2{width:100%;background:var(--green);color:#fff;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:800}
+.inst3{background:transparent;color:var(--sub);border:0;font-size:14px;padding:6px}
 .whoc{background:var(--bg);width:100%;max-width:520px;max-height:80vh;border-radius:18px 18px 0 0;padding:14px 14px 20px;display:flex;flex-direction:column}
 .whoh{display:flex;justify-content:space-between;align-items:center;font-size:19px;margin-bottom:10px}
 .whox{background:transparent;color:var(--sub);font-size:18px;padding:4px 8px}
@@ -189,6 +194,7 @@ footer button{font-size:12px}
   <div class="totrow"><div class="total" id="cnt"></div><button id="inst" class="inst" hidden><img src="icons/ball.png" alt=""><span id="instt">앱 설치</span></button></div>
 
 
+  <div class="who insm" id="insm" hidden><div class="whoc insc"><img src="icons/ball.png" alt=""><b>처인족구 앱을 설치할까요?</b><p>홈 화면에서 바로 열 수 있어요.</p><button id="insgo" class="inst2">설치하기</button><button id="inscl" class="inst3">다음에</button></div></div>
   <div class="who" id="who" hidden><div class="whoc" id="whoc"></div></div>
 
   <section class="admin" id="admin" hidden>
@@ -437,13 +443,18 @@ $('#mAdd').onclick=async()=>{
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(standalone) return;
   const ua=navigator.userAgent, android=/Android/i.test(ua), kakao=/KAKAOTALK/i.test(ua), ios=/iPhone|iPad/i.test(ua);
-  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ev=e; document.getElementById('instt').textContent='앱 설치'; b.hidden=false; });
+  const wantInstall=/[?&]install=1/.test(location.search);
+  if(wantInstall){ try{ history.replaceState(null,'',location.pathname+location.hash); }catch(_){} }
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ev=e; document.getElementById('instt').textContent='앱 설치'; b.hidden=false;
+    if(wantInstall){ const m=document.getElementById('insm'); m.hidden=false;
+      document.getElementById('insgo').onclick=async()=>{ m.hidden=true; try{ ev.prompt(); await ev.userChoice; }catch(_){} ev=null; b.hidden=true; };
+      document.getElementById('inscl').onclick=()=>{ m.hidden=true; }; } });
   window.addEventListener('appinstalled',()=>{ b.hidden=true; });
   if(android&&kakao){ document.getElementById('instt').textContent='앱 설치(크롬으로 열기)'; b.hidden=false; }
   else if(ios){ document.getElementById('instt').textContent='앱 설치'; b.hidden=false; }
   b.addEventListener('click',async()=>{
     if(ev){ ev.prompt(); try{ await ev.userChoice; }catch(_){} ev=null; b.hidden=true; return; }
-    if(android&&kakao){ location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
+    if(android&&kakao){ location.href='intent://'+location.host+location.pathname+'?install=1#Intent;scheme=https;package=com.android.chrome;end'; return; }
     if(ios){ alert('아래 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 선택하세요.'); return; }
     alert('크롬 메뉴(⋮)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.');
   });
