@@ -76,6 +76,8 @@ h2{font-size:15px;margin:26px 0 8px}
 .hero{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .hero img{width:48px;height:48px;flex:none}
 .hero h1{margin:0}
+.inst{margin-left:auto;flex:none;background:var(--green);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.inst[hidden]{display:none}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .box .cols+.cols{margin-top:6px}
 .rest{margin-top:14px;gap:8px 10px}
@@ -161,6 +163,7 @@ footer button{font-size:12px}
   <header class="hero">
     <img src="icons/ball.png" alt="">
     <div><h1>처인족구회 기둥들</h1><p id="updated"></p></div>
+    <button id="inst" class="inst" hidden>앱 설치</button>
   </header>
   <div id="demoBox"></div>
 
@@ -414,6 +417,24 @@ $('#mAdd').onclick=async()=>{
   await store.addDeposit({name,amount,kind:$('#mKind').value,when:day+' 00:00',manual:true,title:null,text:null});
   $('#mName').value=''; $('#mAmt').value='';
 };
+// ---- 앱 설치 버튼
+(function(){
+  const b=document.getElementById('inst'); let ev=null;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(standalone) return;
+  const ua=navigator.userAgent, android=/Android/i.test(ua), kakao=/KAKAOTALK/i.test(ua), ios=/iPhone|iPad/i.test(ua);
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ev=e; b.textContent='앱 설치'; b.hidden=false; });
+  window.addEventListener('appinstalled',()=>{ b.hidden=true; });
+  if(android&&kakao){ b.textContent='앱 설치(크롬으로 열기)'; b.hidden=false; }
+  else if(ios){ b.textContent='앱 설치'; b.hidden=false; }
+  b.addEventListener('click',async()=>{
+    if(ev){ ev.prompt(); try{ await ev.userChoice; }catch(_){} ev=null; b.hidden=true; return; }
+    if(android&&kakao){ location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
+    if(ios){ alert('아래 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 선택하세요.'); return; }
+    alert('크롬 메뉴(⋮)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.');
+  });
+  // 설치 가능 신호가 안 올 때(이미 설치했거나 지원 안 함)는 버튼을 숨겨 둠
+})();
 function showList(kind){
   if(!LISTS||!STATS) return; const L=(LISTS[kind]||[]).slice().sort((x,y)=>y.w.localeCompare(x.w)), tot=L.reduce((t,x)=>t+x.a,0);
   const title={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금'}[kind]; let body;
