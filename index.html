@@ -162,6 +162,12 @@ const $ = s=>document.querySelector(s);
 const won = n=>Number(n).toLocaleString('ko-KR')+'원';
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+function normWhen(w){
+  const m=String(w||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})(?:\D+(\d{1,2})\D+(\d{1,2}))?/);
+  if(!m) return w||'';
+  const z=n=>String(n).padStart(2,'0');
+  return m[1]+'-'+z(m[2])+'-'+z(m[3])+' '+z(m[4]||0)+':'+z(m[5]||0);
+}
 function normalize(){
   const seen=new Set(), out=[];
   for(const d of deposits){
@@ -175,7 +181,8 @@ function normalize(){
       const key=(d.title||'')+'|'+(d.text||'')+'|'+(d.when||'');
       if(seen.has(key)) continue; seen.add(key);
     }
-    out.push({...d,name,amount,bad,month:/^\d{4}-\d{2}/.test(d.when||'')?d.when.slice(0,7):null});
+    const wn=normWhen(d.when);
+    out.push({...d,when:wn,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
   }
   out.sort((a,b)=>(b.when||'').localeCompare(a.when||''));
   return out;
