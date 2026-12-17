@@ -85,7 +85,8 @@ h2{font-size:15px;margin:26px 0 8px}
 .ht p{grid-column:1/-1}
 #yr{font:inherit;font-size:13px;font-weight:700;color:var(--green);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 2px}
 .totrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.inst{flex:none;background:var(--green);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.2);margin-top:12px}
+.inst{flex:none;display:inline-flex;align-items:center;gap:6px;background:#fff;color:#2a2a35;border:2.5px solid #2a2a35;border-radius:999px;padding:5px 14px 5px 8px;font-size:14px;font-weight:800;box-shadow:2px 3px 0 #2a2a35;margin-top:12px}
+.inst img{width:26px;height:26px}
 .inst[hidden]{display:none}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .box .cols+.cols{margin-top:6px}
@@ -185,7 +186,7 @@ footer button{font-size:12px}
   <h2>최근경기</h2>
   <div id="games"></div>
   <div class="cal" id="cal"></div>
-  <div class="totrow"><div class="total" id="cnt"></div><button id="inst" class="inst" hidden>앱 설치</button></div>
+  <div class="totrow"><div class="total" id="cnt"></div><button id="inst" class="inst" hidden><img src="icons/ball.png" alt=""><span id="instt">앱 설치</span></button></div>
 
 
   <div class="who" id="who" hidden><div class="whoc" id="whoc"></div></div>
@@ -436,10 +437,10 @@ $('#mAdd').onclick=async()=>{
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(standalone) return;
   const ua=navigator.userAgent, android=/Android/i.test(ua), kakao=/KAKAOTALK/i.test(ua), ios=/iPhone|iPad/i.test(ua);
-  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ev=e; b.textContent='앱 설치'; b.hidden=false; });
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ev=e; document.getElementById('instt').textContent='앱 설치'; b.hidden=false; });
   window.addEventListener('appinstalled',()=>{ b.hidden=true; });
-  if(android&&kakao){ b.textContent='앱 설치(크롬으로 열기)'; b.hidden=false; }
-  else if(ios){ b.textContent='앱 설치'; b.hidden=false; }
+  if(android&&kakao){ document.getElementById('instt').textContent='앱 설치(크롬으로 열기)'; b.hidden=false; }
+  else if(ios){ document.getElementById('instt').textContent='앱 설치'; b.hidden=false; }
   b.addEventListener('click',async()=>{
     if(ev){ ev.prompt(); try{ await ev.userChoice; }catch(_){} ev=null; b.hidden=true; return; }
     if(android&&kakao){ location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'; return; }
