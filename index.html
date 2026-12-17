@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>족구 게임비 순위</title>
+<title>처인족구회 기둥들</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f6f4a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="족구순위">
+<meta name="apple-mobile-web-app-title" content="족구기둥">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -56,6 +56,21 @@ h2{font-size:15px;margin:26px 0 8px}
 .pod.none{background:transparent;border-style:dashed;color:var(--sub)}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green);margin-left:4px;vertical-align:1px}
 .tag.s{background:#fbf1d6;color:#9a6f10}
+.hero{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.hero img{width:48px;height:48px;border-radius:12px;flex:none}
+.hero h1{margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.box .cols+.cols{margin-top:6px}
+.tot{margin:12px 2px 0;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px}
+.tot b{color:var(--ink);font-variant-numeric:tabular-nums}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
+.day>.dayh,.day>summary{padding:11px 14px;font-weight:650;font-size:14px;display:flex;justify-content:space-between;gap:8px;cursor:default;list-style:none}
+.day>summary{cursor:pointer;color:var(--sub);font-weight:500}
+.day>summary::-webkit-details-marker{display:none}
+.day .dr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}
+.day.latest{border-color:#cfe5d8}
+.day.latest>.dayh{background:var(--green-soft);color:var(--green)}
+.tag.o{background:#e9ecef;color:#5d6a75}
 .recent{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .recent li{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
 .recent li:last-child{border-bottom:0}
@@ -77,28 +92,21 @@ footer button{font-size:12px}
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>⚽ 족구 게임비 순위</h1>
-    <p id="updated">불러오는 중…</p>
+  <header class="hero">
+    <img src="icons/icon-192.png" alt="">
+    <div><h1>처인족구회 기둥들</h1><p id="updated">불러오는 중…</p></div>
   </header>
   <div id="demoBox"></div>
 
-  <div class="summary">
-    <div class="stat"><b id="sGame">0원</b><span>게임비 · <span id="sGameN">0</span>건</span></div>
-    <div class="stat"><b id="sSpon">0원</b><span>찬조(후원) · <span id="sSponN">0</span>건</span></div>
-  </div>
-
-  <div class="bar">
-    <select id="period"></select>
-  </div>
-
-  <h2 style="margin-top:6px">처인족구회 기둥</h2>
-  <div class="cols"><div class="colhead">게임비</div><div class="colhead">찬조(후원)</div></div>
-  <div class="cols" id="pods" style="margin-top:6px"></div>
+  <section class="box">
+    <div class="cols"><div class="colhead">게임비</div><div class="colhead">찬조(후원)</div></div>
+    <div class="cols" id="pods"></div>
+  </section>
+  <div class="tot" id="tot"></div>
   <div id="rest"></div>
 
-  <h2>최근 입금</h2>
-  <ul class="recent" id="recent"></ul>
+  <h2>최근경기</h2>
+  <div id="games"></div>
 
   <footer><button class="ghost" id="adminBtn">관리자</button></footer>
 
@@ -126,7 +134,7 @@ footer button{font-size:12px}
       <div class="row">
         <input id="mName" placeholder="이름">
         <input id="mAmt" type="number" inputmode="numeric" placeholder="금액">
-        <select id="mKind"><option value="game">게임비</option><option value="sponsor">찬조</option></select>
+        <select id="mKind"><option value="game">게임비</option><option value="sponsor">찬조</option><option value="other">기타후원</option></select>
         <input id="mWhen" type="date">
         <button id="mAdd">추가</button>
       </div>
@@ -179,7 +187,6 @@ function parseKakao(title, text){
 /* ===== 상태 ===== */
 let deposits = [];      // {id, title,text,when,name,amount,hidden,manual}
 let aliases = {};       // 입금자명 -> 표시이름
-let period = 'all';
 let isAdmin = false;
 let db=null, auth=null, DEMO=!FIREBASE_CONFIG;
 
@@ -208,7 +215,7 @@ function normalize(){
       if(seen.has(key)) continue; seen.add(key);
     }
     const wn=normWhen(d.when);
-    const kind=d.kind||(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':'game');
+    const kind=['game','sponsor','other'].includes(d.kind)?d.kind:(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':'game');
     out.push({...d,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
   }
   out.sort((a,b)=>(b.when||'').localeCompare(a.when||''));
@@ -216,16 +223,10 @@ function normalize(){
 }
 const disp = n=>aliases[n]||n;
 
+const KIND={game:'게임비',sponsor:'찬조',other:'기타후원'};
 function render(){
   const all = normalize();
   const valid = all.filter(d=>!d.bad && !d.hidden);
-  // 기간 선택지
-  const months=[...new Set(valid.map(d=>d.month).filter(Boolean))].sort().reverse();
-  const sel=$('#period'); const cur=period;
-  sel.innerHTML='<option value="all">전체 누적</option>'+months.map(m=>`<option value="${m}">${m.replace('-','년 ')}월</option>`).join('');
-  sel.value = (cur==='all'||months.includes(cur))?cur:'all'; period=sel.value;
-
-  const list = period==='all'?valid:valid.filter(d=>d.month===period);
   const rankOf=l=>{
     const agg={};
     for(const d of l){
@@ -236,21 +237,29 @@ function render(){
     let rk=0,prev=null; rows.forEach((r,i)=>{ if(prev===null||r.total!==prev) rk=i+1; prev=r.total; r.rk=rk; });
     return rows;
   };
-  const game=list.filter(d=>d.kind!=='sponsor'), spon=list.filter(d=>d.kind==='sponsor');
+  const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other');
   const gr=rankOf(game), sr=rankOf(spon);
   const cell=(r,i)=> r
     ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
     : `<div class="pod none"><div class="rk">${i+1}등</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
+  const sum=l=>l.reduce((s,d)=>s+d.amount,0);
+  $('#tot').innerHTML=`<span>누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>`;
   const restList=(title,rows)=>rows.length?`<h2>${title}</h2><ol class="rank">`+rows.map(r=>
     `<li><div class="no">${r.rk}</div><div class="nm">${esc(r.name)}<small>${r.count}회</small></div><div class="amt">${won(r.total)}</div></li>`).join('')+'</ol>':'';
   $('#rest').innerHTML=restList('게임비 4등 이하',gr.slice(3))+restList('찬조(후원) 4등 이하',sr.slice(3));
 
-  $('#sGame').textContent=won(game.reduce((s,d)=>s+d.amount,0)); $('#sGameN').textContent=game.length;
-  $('#sSpon').textContent=won(spon.reduce((s,d)=>s+d.amount,0)); $('#sSponN').textContent=spon.length;
-  $('#recent').innerHTML = valid.slice(0,10).map(d=>
-    `<li><span>${esc(disp(d.name))}<span class="tag ${d.kind==='sponsor'?'s':''}">${d.kind==='sponsor'?'찬조':'게임비'}</span> <span class="d">${esc((d.when||'').slice(5,16))}</span></span><b>${won(d.amount)}</b></li>`).join('')
-    || '<li class="d">내역 없음</li>';
+  // 최근경기: 날짜별로 그날 입금된 게임비를 이름별로 합산 (최근 5일, 가장 최근 날은 펼침)
+  const days={};
+  for(const d of game){ if(/^\d{4}-\d{2}-\d{2}/.test(d.when||'')){ const k=d.when.slice(0,10); (days[k]=days[k]||[]).push(d); } }
+  const keys=Object.keys(days).sort().reverse().slice(0,5);
+  const wk=['일','월','화','수','목','금','토'];
+  $('#games').innerHTML = keys.length ? keys.map((k,i)=>{
+    const rows=rankOf(days[k]); const [y,m,dd]=k.split('-').map(Number);
+    const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span>${won(sum(days[k]))}</span>`;
+    const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
+    return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
+  }).join('') : '<div class="empty">아직 경기 기록이 없어요</div>';
   $('#updated').textContent='입금이 확인되면 자동으로 반영됩니다';
 
   if(isAdmin) renderAdmin(all);
@@ -264,9 +273,9 @@ function renderAdmin(all){
     || '<div class="note">등록된 별칭 없음</div>';
   $('#depList').innerHTML=all.map(d=>`
     <div class="dep ${d.bad?'bad':''} ${d.hidden?'hid':''}">
-      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':''}">${d.kind==='sponsor'?'찬조':'게임비'}</span></div>
+      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':d.kind==='other'?'o':''}">${KIND[d.kind]}</span></div>
       <div>
-        <button class="ghost small" data-kind="${d.id}">${d.kind==='sponsor'?'게임비로':'찬조로'}</button>
+        <select data-kindsel="${d.id}" aria-label="구분">${Object.entries(KIND).map(([v,l])=>`<option value="${v}"${d.kind===v?' selected':''}>${l}</option>`).join('')}</select>
         <button class="ghost small" data-edit="${d.id}">수정</button>
         <button class="ghost small" data-hide="${d.id}">${d.hidden?'보이기':'숨김'}</button>
         <button class="danger small" data-rm="${d.id}">삭제</button>
@@ -284,7 +293,6 @@ const store = {
 };
 
 /* ===== 이벤트 ===== */
-$('#period').onchange=e=>{period=e.target.value;render();};
 $('#adminBtn').onclick=()=>{ const a=$('#admin'); a.hidden=!a.hidden; };
 $('#aAdd').onclick=async()=>{
   const f=$('#aFrom').value.trim(), t=$('#aTo').value.trim(); if(!f||!t) return;
@@ -300,7 +308,6 @@ document.addEventListener('click',async e=>{
   const t=e.target; if(!(t instanceof HTMLElement)) return;
   if(t.dataset.delAlias){ delete aliases[t.dataset.delAlias]; await store.saveAliases(); }
   else if(t.dataset.rm){ if(confirm('이 입금 내역을 삭제할까요?')) await store.remove(t.dataset.rm); }
-  else if(t.dataset.kind){ const cur=normalize().find(x=>x.id===t.dataset.kind); await store.patch(cur.id,{kind:cur.kind==='sponsor'?'game':'sponsor'}); }
   else if(t.dataset.hide){ const d=deposits.find(x=>x.id===t.dataset.hide); await store.patch(d.id,{hidden:!d.hidden}); }
   else if(t.dataset.edit){
     const cur=normalize().find(x=>x.id===t.dataset.edit);
@@ -309,6 +316,10 @@ document.addEventListener('click',async e=>{
     const amount=parseInt(String(amt).replace(/,/g,''),10);
     if(name.trim()&&amount) await store.patch(cur.id,{name:name.trim(),amount});
   }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t instanceof HTMLSelectElement && t.dataset.kindsel) await store.patch(t.dataset.kindsel,{kind:t.value});
 });
 $('#loginBtn').onclick=async()=>{
   try{ await auth.signInWithEmailAndPassword($('#email').value.trim(),$('#pw').value); $('#loginMsg').textContent=''; }
@@ -332,6 +343,7 @@ if(DEMO){
             {id:'s1',title:'입금 10,000원',text:'박민수 찬조 → 입출금통장(3793)',when:day(6)},
             {id:'s2',title:'입금 5,000원',text:'홍길동찬조 → 입출금통장(3793)',when:day(8)},
             {id:'s3',title:'입금 3,000원',text:'이철수 찬조 → 입출금통장(3793)',when:day(12)},
+            {id:'o1',title:'입금 20,000원',text:'처인체육회 → 입출금통장(3793)',when:day(2),kind:'other'},
             {id:'d9',title:'카카오뱅크',text:'알 수 없는 형식의 알림',when:day(3)}];
   aliases={'구명호':'가장동대장'};
   $('#loginBox').hidden=true; $('#adminBody').hidden=false; isAdmin=true;
