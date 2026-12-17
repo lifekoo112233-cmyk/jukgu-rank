@@ -52,8 +52,7 @@ h2{font-size:15px;margin:26px 0 8px}
 .colhead{font-size:13px;font-weight:650;color:var(--sub);margin:0 2px}
 .pod{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card);min-height:86px}
 .pod .rk{font-size:12px;font-weight:700;display:flex;align-items:center}
-.medal{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-right:6px;line-height:1}
-.m1{background:#e6b93a;color:#5c3f00}.m2{background:#c3cbd2;color:#36424c}.m3{background:#cf8b55;color:#3f220c}
+.medal{width:32px;height:32px;margin:-4px 5px -4px -3px;flex:none}
 .pod.none .medal{opacity:.45}
 .pod .pn{font-size:17px;font-weight:700;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
 .pod .pa{font-size:14px;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -231,7 +230,9 @@ function normalize(){
 }
 const disp = n=>aliases[n]||n;
 
-const MEDAL=['금','은','동'];
+const star=(cx,cy,R,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r:R;return (cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1);}).join(' ');
+const MEDAL_COLORS=[['#f2c230','#b8860b','#fff2a8'],['#cfd6dd','#8a96a1','#f7f9fa'],['#d9915a','#9a5a2c','#f7d6b8']];
+const medalSvg=n=>{const c=MEDAL_COLORS[n-1];return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><polygon points="7,1 15,1 19,14 11,14" fill="#e5554f"/><polygon points="25,1 17,1 13,14 21,14" fill="#c93d38"/><circle cx="16" cy="20" r="10" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="${c[2]}" stroke-width="1.2"/><polygon points="${star(16,20,4.6,2)}" fill="${c[2]}"/></svg>`;};
 const KIND={game:'게임비',sponsor:'찬조',other:'기타후원'};
 function render(){
   const all = normalize();
@@ -249,8 +250,8 @@ function render(){
   const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other');
   const gr=rankOf(game), sr=rankOf(spon);
   const cell=(r,i)=> r
-    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk"><span class="medal m${Math.min(r.rk,3)}">${MEDAL[Math.min(r.rk,3)-1]}</span>${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
-    : `<div class="pod none"><div class="rk"><span class="medal m${i+1}">${MEDAL[i]}</span>${i+1}등</div><div class="pn">-</div></div>`;
+    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}${r.rk}등</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
+    : `<div class="pod none"><div class="rk">${medalSvg(i+1)}${i+1}등</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
   $('#tot').innerHTML=`<span>누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>`;
