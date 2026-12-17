@@ -170,9 +170,9 @@ footer button{font-size:12px}
         <button id="mAdd">추가</button>
       </div>
 
-      <h2>2026년 이월 내역</h2>
-      <div class="note">1~12월 월별 합계(멤버별)를 한 번에 가져옵니다. 이미 가져온 건 건너뛰어서 여러 번 눌러도 중복되지 않아요. 이월 내역은 순위·누계에만 들어가고 달력·경기 횟수에는 들어가지 않습니다.</div>
-      <div class="row"><button id="hImport">2026년 이월 내역 가져오기</button></div>
+      <h2>2026년 통장 내역 가져오기</h2>
+      <div class="note">2026년 1월~12월 16일 통장 입금 내역(날짜별)을 한 번에 가져옵니다. 여러 번 눌러도 중복되지 않아요. 예전에 가져온 월별 합계와, 같은 기간 자동 기록분은 함께 정리됩니다.</div>
+      <div class="row"><button id="hImport">2026년 통장 내역 가져오기</button></div>
       <div class="note" id="hMsg"></div>
 
       <h2>입금 내역 관리</h2>
@@ -271,10 +271,10 @@ function render(){
   const rankOf=l=>{
     const agg={};
     for(const d of l){
-      const k=disp(d.name); const a=agg[k]||(agg[k]={name:k,total:0,count:0});
-      a.total+=d.amount; if(!d.history) a.count++;
+      const k=disp(d.name); const a=agg[k]||(agg[k]={name:k,total:0,days:new Set(),count:0});
+      a.total+=d.amount; if(!d.history) a.days.add((d.when||'').slice(0,10));
     }
-    const rows=Object.values(agg).sort((x,y)=>y.total-x.total||y.count-x.count||x.name.localeCompare(y.name,'ko'));
+    const rows=Object.values(agg); rows.forEach(r=>{r.count=r.days.size;}); rows.sort((x,y)=>y.total-x.total||y.count-x.count||x.name.localeCompare(y.name,'ko'));
     let rk=0,prev=null; rows.forEach((r,i)=>{ if(prev===null||r.total!==prev) rk=i+1; prev=r.total; r.rk=rk; });
     return rows;
   };
@@ -329,7 +329,7 @@ function renderAdmin(all){
     || '<div class="note">등록된 별칭 없음</div>';
   $('#depList').innerHTML=all.map(d=>`
     <div class="dep ${d.bad?'bad':''} ${d.hidden?'hid':''}">
-      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':d.kind==='other'?'o':''}">${KIND[d.kind]}</span>${d.history?'<span class="tag o">이월</span>':''}</div>
+      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':d.kind==='other'?'o':''}">${KIND[d.kind]}</span>${d.history||d.imported?'<span class="tag o">통장</span>':''}</div>
       <div>
         <select data-kindsel="${d.id}" aria-label="구분">${Object.entries(KIND).map(([v,l])=>`<option value="${v}"${d.kind===v?' selected':''}>${l}</option>`).join('')}</select>
         <button class="ghost small" data-edit="${d.id}">수정</button>
@@ -395,18 +395,23 @@ $('#hImport').onclick=async()=>{
     const rows=await (await fetch('history-2026.json?'+Date.now())).json();
     const have=new Set(deposits.map(d=>d.id));
     const fresh=rows.filter(r=>!have.has(r.id));
-    if(!fresh.length){ msg.textContent='이미 모두 가져왔어요 ('+rows.length+'건)'; return; }
-    if(!confirm('이월 내역 '+fresh.length+'건을 가져올까요?')) { msg.textContent=''; return; }
-    if(DEMO){ fresh.forEach(r=>deposits.push({...r})); }
-    else{
-      for(let i=0;i<fresh.length;i+=400){
+    const oldMonthly=deposits.filter(d=>String(d.id).startsWith('h2026-'));
+    const autoOld=deposits.filter(d=>!d.manual && normWhen(d.when).slice(0,10)<='2026-12-16');
+    if(!fresh.length && !oldMonthly.length){ msg.textContent='이미 모두 가져왔어요 ('+rows.length+'건)'; return; }
+    if(!confirm('통장 내역 '+fresh.length+'건을 가져올까요?'+(oldMonthly.length?'\n예전 월별 합계 '+oldMonthly.length+'건은 지웁니다.':'')+(autoOld.length?'\n같은 기간 자동 기록 '+autoOld.length+'건도 중복 방지를 위해 지웁니다.':''))){ msg.textContent=''; return; }
+    const dels=[...oldMonthly,...autoOld];
+    if(DEMO){
+      const delIds=new Set(dels.map(d=>d.id)); deposits=deposits.filter(d=>!delIds.has(d.id)); fresh.forEach(r=>deposits.push({...r}));
+    }else{
+      const ops=[...dels.map(d=>({del:d.id})),...fresh.map(r=>({set:r}))];
+      for(let i=0;i<ops.length;i+=400){
         const b=db.batch();
-        fresh.slice(i,i+400).forEach(r=>{ const {id,...o}=r; b.set(db.collection('deposits').doc(id),o); });
+        ops.slice(i,i+400).forEach(o=>{ if(o.del) b.delete(db.collection('deposits').doc(o.del)); else { const {id,...rest}=o.set; b.set(db.collection('deposits').doc(id),rest); } });
         await b.commit();
       }
     }
     if(!aliases['구명호']){ aliases['구명호']='가장동대장'; await store.saveAliases(); }
-    msg.textContent='완료: '+fresh.length+'건을 가져왔어요';
+    msg.textContent='완료: '+fresh.length+'건을 가져왔어요'+(dels.length?' (정리 '+dels.length+'건)':'');
     render();
   }catch(err){ msg.textContent='실패: '+err.message; }
 };
