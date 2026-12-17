@@ -93,6 +93,24 @@ h2{font-size:15px;margin:26px 0 8px}
 .rc .ra{font-size:13px;font-variant-numeric:tabular-nums}
 .tot{margin:14px 2px 0;font-size:16px;font-weight:700;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px 16px}
 .tot b{font-weight:800;font-variant-numeric:tabular-nums}
+.pod[data-n],.rc[data-n],.dr[data-n]{cursor:pointer}
+.funs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.fi{font-size:22px;line-height:1.1}
+.fb{min-width:0}.ft{font-size:12px;color:var(--sub)}.fv{font-size:15px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}.fs{font-size:12px;color:var(--sub)}
+.who{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.who[hidden]{display:none}
+.whoc{background:var(--bg);width:100%;max-width:520px;max-height:80vh;border-radius:18px 18px 0 0;padding:14px 14px 20px;display:flex;flex-direction:column}
+.whoh{display:flex;justify-content:space-between;align-items:center;font-size:19px;margin-bottom:10px}
+.whox{background:transparent;color:var(--sub);font-size:18px;padding:4px 8px}
+.whog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.whog>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.whog small{display:block;font-size:12px;color:var(--sub)}.whog b{font-size:14px}
+.whol{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.wr{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.wr:last-child{border-bottom:0}.wr span:first-child{flex:1}
+.wt{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green)}
+.wt.s{background:#fbeccd;color:#8a5a00}
 .tot .bal{flex-basis:100%;color:var(--green);font-size:18px}
 .tot .lb{color:var(--green)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
@@ -148,11 +166,16 @@ footer button{font-size:12px}
   <div class="tot" id="tot"></div>
   <div id="rest"></div>
 
+  <h2>재미 기록</h2>
+  <div id="fun"></div>
+
   <h2>최근경기</h2>
   <div id="games"></div>
   <div class="cal" id="cal"></div>
   <div class="total" id="cnt"></div>
 
+
+  <div class="who" id="who" hidden><div class="whoc" id="whoc"></div></div>
 
   <section class="admin" id="admin" hidden>
     <div id="loginBox">
@@ -271,7 +294,7 @@ const disp = n=>aliases[n]||n;
 
 const star=(cx,cy,R,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r:R;return (cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1);}).join(' ');
 const MIN_PLAYERS=4;      // 하루에 게임비를 낸 사람이 이만큼 이상이면 '경기한 날'
-let calMonth=null;
+let calMonth=null, STATS=null;
 const MEDAL_COLORS=[['#f2c230','#b8860b','#fff2a8'],['#cfd6dd','#8a96a1','#f7f9fa'],['#d9915a','#9a5a2c','#f7d6b8']];
 const medalSvg=n=>{const c=MEDAL_COLORS[n-1];return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><polygon points="7,1 15,1 19,14 11,14" fill="#e5554f"/><polygon points="25,1 17,1 13,14 21,14" fill="#c93d38"/><circle cx="16" cy="20" r="10" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="${c[2]}" stroke-width="1.2"/><polygon points="${star(16,20,4.6,2)}" fill="${c[2]}"/></svg>`;};
 const KIND={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금',interest:'이자·캐시백'};
@@ -291,12 +314,12 @@ function render(){
   const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other'), wdr=valid.filter(d=>d.kind==='withdraw'), intr=valid.filter(d=>d.kind==='interest');
   const gr=rankOf(game), sr=rankOf(spon);
   const cell=(r,i)=> r
-    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="pa">${won(r.total)}</div></div>`
+    ? `<div class="pod g${Math.min(r.rk,3)}" data-n="${esc(r.name)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="pa">${won(r.total)}</div></div>`
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
   $('#tot').innerHTML=`<span class="lb">누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span>출금 <b>${won(sum(wdr))}</b></span>`:''}<span class="bal">현재금액 <b>${won(sum(game)+sum(spon)+sum(other)+sum(intr)-sum(wdr))}</b></span>`;
-  const rc=r=>r?`<div class="rc"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
+  const rc=r=>r?`<div class="rc" data-n="${esc(r.name)}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
   const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3])+rc(sr[a+k+3])).join('');
   const wasOpen=!!document.querySelector('#rest details[open]');
   $('#rest').innerHTML=restN>0?'<div class="cols rest">'+rowsHtml(0,Math.min(2,restN))+'</div>'+(restN>2?`<details class="more"${wasOpen?' open':''}><summary>더 보기</summary><div class="cols rest">${rowsHtml(2,restN)}</div></details>`:''):'';
@@ -311,7 +334,7 @@ function render(){
   $('#games').innerHTML = keys.length ? keys.slice(0,5).map((k,i)=>{
     const rows=rankOf(playDays[k]); const [y,m,dd]=k.split('-').map(Number);
     const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span>${won(sum(playDays[k]))}</span>`;
-    const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
+    const body=rows.map(r=>`<div class="dr" data-n="${esc(r.name)}"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
     return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
   }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 하루에 ${MIN_PLAYERS}명 이상 입금되면 경기한 날로 기록돼요</small></div>`;
 
@@ -326,6 +349,30 @@ function render(){
     cells+=`<div class="cd${pd?' play':''}${k===todayKey?' today':''}"><span class="dn">${dd}</span>${pd?`<span class="am">${sum(pd).toLocaleString('ko-KR')}</span>`:''}</div>`;
   }
   $('#cal').innerHTML=`<div class="calh"><button data-cal="-1" aria-label="이전 달">‹</button><span>${cy}년 ${cm}월</span><button data-cal="1" aria-label="다음 달">›</button></div><div class="calg">${cells}</div>`;
+  // ---- 통계: 이름 누르면 내역, 재미 기록
+  const asc=Object.keys(playDays).sort(), N=asc.length;
+  const att={};   // 이름 -> 참석한 경기일 Set
+  for(const k of asc) for(const d of playDays[k]){ (att[disp(d.name)]=att[disp(d.name)]||new Set()).add(k); }
+  const streak=n=>{ let best=0,run=0; for(const k of asc){ if(att[n]&&att[n].has(k)){run++;best=Math.max(best,run);} else run=0; } return {best,cur:run}; };
+  const wd=k=>{const [y,m,dd]=k.split('-').map(Number);return m+'/'+dd+' ('+wk[new Date(y,m-1,dd).getDay()]+')';};
+  STATS={N,att,streak,wd,entries:valid.filter(d=>d.kind==='game'||d.kind==='sponsor').map(d=>({n:disp(d.name),k:d.kind,a:d.amount,w:(d.when||'').slice(0,10)}))};
+  const names=Object.keys(att);
+  const top=(f)=>{ let b=-1,l=[]; for(const n of names){const v=f(n); if(v>b){b=v;l=[n];} else if(v===b) l.push(n);} return {v:b,l}; };
+  const tn=l=>l.length>3?l.slice(0,3).join('·')+' 외 '+(l.length-3)+'명':l.join('·');
+  const recs=[];
+  if(N){
+    const a=top(n=>att[n].size); recs.push(['🏅','출석왕',tn(a.l),a.v+'회 / 경기 '+N+'회']);
+    const st=top(n=>streak(n).best); recs.push(['🔥','최장 연속 출석',tn(st.l),st.v+'경기 연속']);
+    const full=names.filter(n=>att[n].size===N); recs.push(['💯','개근',full.length?tn(full):'아직 없음',full.length?'경기 '+N+'회 모두 참석':'']);
+    const big=asc.reduce((b,k)=>new Set(playDays[k].map(d=>disp(d.name))).size>(b?new Set(playDays[b].map(d=>disp(d.name))).size:-1)?k:b,null);
+    recs.push(['👥','가장 많이 모인 날',wd(big),new Set(playDays[big].map(d=>disp(d.name))).size+'명']);
+    const rich=asc.reduce((b,k)=>sum(playDays[k])>(b?sum(playDays[b]):-1)?k:b,null);
+    recs.push(['💰','게임비 최고의 날',wd(rich),won(sum(playDays[rich]))]);
+    const avg=asc.reduce((t,k)=>t+new Set(playDays[k].map(d=>disp(d.name))).size,0)/N;
+    recs.push(['📊','평균 참석 인원',avg.toFixed(1)+'명','경기 '+N+'회 기준']);
+  }
+  if(spon.length){ const m=spon.reduce((b,d)=>d.amount>b.amount?d:b,spon[0]); recs.push(['🎁','최고 찬조 (1회)',disp(m.name),won(m.amount)+' · '+(m.when||'').slice(5,10).replace('-','/')]); const sc={}; spon.forEach(d=>{const k=disp(d.name);sc[k]=(sc[k]||0)+1;}); const mx=Math.max(...Object.values(sc)); recs.push(['🤝','찬조 최다 횟수',tn(Object.keys(sc).filter(k=>sc[k]===mx)),mx+'번']); }
+  $('#fun').innerHTML=recs.length?'<div class="funs">'+recs.map(r=>`<div class="fr"><div class="fi">${r[0]}</div><div class="fb"><div class="ft">${r[1]}</div><div class="fv">${esc(r[2])}</div><div class="fs">${esc(r[3])}</div></div></div>`).join('')+'</div>':'<div class="empty">아직 기록이 없어요</div>';
   $('#cnt').innerHTML=`총 경기 <span>${keys.length}회</span>`;
   $('#updated').textContent='';
 
@@ -379,6 +426,21 @@ $('#mAdd').onclick=async()=>{
   await store.addDeposit({name,amount,kind:$('#mKind').value,when:day+' 00:00',manual:true,title:null,text:null});
   $('#mName').value=''; $('#mAmt').value='';
 };
+function showWho(n){
+  if(!STATS) return; const S=STATS, a=S.att[n]||new Set(), st=S.streak(n);
+  const es=S.entries.filter(x=>x.n===n).sort((x,y)=>y.w.localeCompare(x.w));
+  const g=es.filter(x=>x.k==='game').reduce((t,x)=>t+x.a,0), sp=es.filter(x=>x.k==='sponsor').reduce((t,x)=>t+x.a,0);
+  const pct=S.N?Math.round(a.size/S.N*100):0;
+  $('#whoc').innerHTML=`<div class="whoh"><b>${esc(n)}</b><button class="whox" aria-label="닫기">✕</button></div>
+  <div class="whog"><div><small>게임비</small><b>${won(g)}</b></div><div><small>찬조</small><b>${won(sp)}</b></div><div><small>출석</small><b>${a.size}/${S.N}회 · ${pct}%</b></div><div><small>연속 출석</small><b>최장 ${st.best} · 현재 ${st.cur}</b></div></div>
+  <div class="whol">${es.map(x=>`<div class="wr"><span>${S.wd(x.w)}</span><span class="wt${x.k==='sponsor'?' s':''}">${KIND[x.k]}</span><b>${won(x.a)}</b></div>`).join('')||'<div class="empty">내역이 없어요</div>'}</div>`;
+  $('#who').hidden=false; document.body.style.overflow='hidden';
+}
+document.addEventListener('click',e=>{
+  const w=$('#who');
+  if(!w.hidden){ if(e.target===w||e.target.closest('.whox')){ w.hidden=true; document.body.style.overflow=''; } return; }
+  const t=e.target.closest('[data-n]'); if(t) showWho(t.dataset.n);
+});
 document.addEventListener('click',async e=>{
   const t=e.target; if(!(t instanceof HTMLElement)) return;
   if(t.dataset.delAlias){ delete aliases[t.dataset.delAlias]; await store.saveAliases(); }
