@@ -170,6 +170,11 @@ footer button{font-size:12px}
         <button id="mAdd">추가</button>
       </div>
 
+      <h2>2026년 이월 내역</h2>
+      <div class="note">1~12월 월별 합계(멤버별)를 한 번에 가져옵니다. 이미 가져온 건 건너뛰어서 여러 번 눌러도 중복되지 않아요. 이월 내역은 순위·누계에만 들어가고 달력·경기 횟수에는 들어가지 않습니다.</div>
+      <div class="row"><button id="hImport">2026년 이월 내역 가져오기</button></div>
+      <div class="note" id="hMsg"></div>
+
       <h2>입금 내역 관리</h2>
       <div class="note">빨간색은 알림에서 이름/금액을 못 읽은 건입니다. '수정'으로 직접 입력하세요.</div>
       <div id="depList"></div>
@@ -267,7 +272,7 @@ function render(){
     const agg={};
     for(const d of l){
       const k=disp(d.name); const a=agg[k]||(agg[k]={name:k,total:0,count:0});
-      a.total+=d.amount; a.count++;
+      a.total+=d.amount; if(!d.history) a.count++;
     }
     const rows=Object.values(agg).sort((x,y)=>y.total-x.total||y.count-x.count||x.name.localeCompare(y.name,'ko'));
     let rk=0,prev=null; rows.forEach((r,i)=>{ if(prev===null||r.total!==prev) rk=i+1; prev=r.total; r.rk=rk; });
@@ -276,18 +281,18 @@ function render(){
   const game=valid.filter(d=>d.kind==='game'), spon=valid.filter(d=>d.kind==='sponsor'), other=valid.filter(d=>d.kind==='other');
   const gr=rankOf(game), sr=rankOf(spon);
   const cell=(r,i)=> r
-    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)} <small>· ${r.count}회</small></div></div>`
+    ? `<div class="pod g${Math.min(r.rk,3)}"><div class="rk">${medalSvg(Math.min(r.rk,3))}</div><div class="pn">${esc(r.name)}</div><div class="pa">${won(r.total)}${r.count?` <small>· ${r.count}회</small>`:''}</div></div>`
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i)+cell(sr[i],i)).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
   $('#tot').innerHTML=`<span class="lb">누계</span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>`;
   const restList=(title,rows)=>rows.length?`<h2>${title}</h2><ol class="rank">`+rows.map(r=>
-    `<li><div class="no">${r.rk}</div><div class="nm">${esc(r.name)}<small>${r.count}회</small></div><div class="amt">${won(r.total)}</div></li>`).join('')+'</ol>':'';
+    `<li><div class="no">${r.rk}</div><div class="nm">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="amt">${won(r.total)}</div></li>`).join('')+'</ol>':'';
   $('#rest').innerHTML=restList('게임비 4등 이하',gr.slice(3))+restList('찬조(후원) 4등 이하',sr.slice(3));
 
   // 경기일: 그날 게임비를 입금한 사람(표시 이름 기준)이 MIN_PLAYERS명 이상이면 족구를 한 날로 간주
   const byDay={};
-  for(const d of game){ if(/^\d{4}-\d{2}-\d{2}/.test(d.when||'')){ const k=d.when.slice(0,10); (byDay[k]=byDay[k]||[]).push(d); } }
+  for(const d of game){ if(!d.history && /^\d{4}-\d{2}-\d{2}/.test(d.when||'')){ const k=d.when.slice(0,10); (byDay[k]=byDay[k]||[]).push(d); } }
   const playDays={};
   for(const [k,l] of Object.entries(byDay)){ if(new Set(l.map(d=>disp(d.name))).size>=MIN_PLAYERS) playDays[k]=l; }
   const keys=Object.keys(playDays).sort().reverse();
@@ -324,7 +329,7 @@ function renderAdmin(all){
     || '<div class="note">등록된 별칭 없음</div>';
   $('#depList').innerHTML=all.map(d=>`
     <div class="dep ${d.bad?'bad':''} ${d.hidden?'hid':''}">
-      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':d.kind==='other'?'o':''}">${KIND[d.kind]}</span></div>
+      <div class="t">${esc(d.when||'날짜없음')} · ${d.bad?'⚠ 읽지 못함':esc(d.name)+' '+won(d.amount)}<span class="tag ${d.kind==='sponsor'?'s':d.kind==='other'?'o':''}">${KIND[d.kind]}</span>${d.history?'<span class="tag o">이월</span>':''}</div>
       <div>
         <select data-kindsel="${d.id}" aria-label="구분">${Object.entries(KIND).map(([v,l])=>`<option value="${v}"${d.kind===v?' selected':''}>${l}</option>`).join('')}</select>
         <button class="ghost small" data-edit="${d.id}">수정</button>
@@ -384,6 +389,27 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t instanceof HTMLSelectElement && t.dataset.kindsel) await store.patch(t.dataset.kindsel,{kind:t.value});
 });
+$('#hImport').onclick=async()=>{
+  const msg=$('#hMsg'); msg.textContent='불러오는 중…';
+  try{
+    const rows=await (await fetch('history-2026.json?'+Date.now())).json();
+    const have=new Set(deposits.map(d=>d.id));
+    const fresh=rows.filter(r=>!have.has(r.id));
+    if(!fresh.length){ msg.textContent='이미 모두 가져왔어요 ('+rows.length+'건)'; return; }
+    if(!confirm('이월 내역 '+fresh.length+'건을 가져올까요?')) { msg.textContent=''; return; }
+    if(DEMO){ fresh.forEach(r=>deposits.push({...r})); }
+    else{
+      for(let i=0;i<fresh.length;i+=400){
+        const b=db.batch();
+        fresh.slice(i,i+400).forEach(r=>{ const {id,...o}=r; b.set(db.collection('deposits').doc(id),o); });
+        await b.commit();
+      }
+    }
+    if(!aliases['구명호']){ aliases['구명호']='가장동대장'; await store.saveAliases(); }
+    msg.textContent='완료: '+fresh.length+'건을 가져왔어요';
+    render();
+  }catch(err){ msg.textContent='실패: '+err.message; }
+};
 $('#loginBtn').onclick=async()=>{
   try{ await auth.signInWithEmailAndPassword($('#email').value.trim(),$('#pw').value); $('#loginMsg').textContent=''; }
   catch(err){ $('#loginMsg').textContent='로그인 실패: 이메일/비밀번호를 확인하세요'; }
