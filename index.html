@@ -170,9 +170,9 @@ footer button{font-size:12px}
         <button id="mAdd">추가</button>
       </div>
 
-      <h2>2026년 통장 내역 가져오기</h2>
-      <div class="note">2026년 1월~12월 16일 통장 입금 내역(날짜별)을 한 번에 가져옵니다. 여러 번 눌러도 중복되지 않아요. 예전에 가져온 월별 합계와, 같은 기간 자동 기록분은 함께 정리됩니다.</div>
-      <div class="row"><button id="hImport">2026년 통장 내역 가져오기</button></div>
+      <h2>통장 내역 반영 · 백업</h2>
+      <div class="note">새로 올라온 통장 내역은 관리자로 로그인한 채 앱을 열면 자동으로 반영됩니다. 이 버튼은 바로 확인하고 싶을 때 쓰세요. 이미 들어간 건은 건너뛰고, 같은 날·이름·금액의 자동 기록분은 한 건씩만 정리해 중복을 막습니다.</div>
+      <div class="row"><button id="hImport">지금 가져오기</button><button id="bkJson" class="ghost">백업 내려받기</button><button id="bkCsv" class="ghost">표(CSV)로 받기</button></div>
       <div class="note" id="hMsg"></div>
 
       <h2>입금 내역 관리</h2>
@@ -237,7 +237,7 @@ function normWhen(w){
   return m[1]+'-'+z(m[2])+'-'+z(m[3])+' '+z(m[4]||0)+':'+z(m[5]||0);
 }
 function normalize(){
-  const seen=new Set(), out=[];
+  const out=[];
   for(const d of deposits){
     if(d.history || String(d.id).startsWith('h2026-')) continue;   // 예전 월별 합계(통장 내역으로 대체됨)는 집계에서 제외
     let name=d.name, amount=d.amount, bad=false;
@@ -247,10 +247,6 @@ function normalize(){
       if(p){ if(name==null) name=p.name; if(amount==null) amount=p.amount; }
     }
     if(!name || !amount) bad=true;
-    if(!d.manual && d.title!=null){           // 같은 알림이 같은 시각에 두 번 들어온 경우 한 건으로
-      const key=(d.title||'')+'|'+(d.text||'')+'|'+(d.when||'');
-      if(seen.has(key)) continue; seen.add(key);
-    }
     const wn=normWhen(d.when);
     const kind=['game','sponsor','other'].includes(d.kind)?d.kind:(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':'game');
     out.push({...d,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
@@ -390,38 +386,53 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t instanceof HTMLSelectElement && t.dataset.kindsel) await store.patch(t.dataset.kindsel,{kind:t.value});
 });
-$('#hImport').onclick=async()=>{
-  const msg=$('#hMsg'); msg.textContent='불러오는 중…';
+const HISTORY=[{file:'history-2026.json',prefix:'h26-'}];
+let autoDone=false, depsLoaded=false;
+async function runImport(auto){
+  const msg=$('#hMsg'); if(!auto) msg.textContent='불러오는 중…';
   try{
-    const rows=await (await fetch('history-2026.json?'+Date.now())).json();
-    const have=new Set(deposits.map(d=>d.id));
-    const fresh=rows.filter(r=>!have.has(r.id));
-    const oldMonthly=deposits.filter(d=>String(d.id).startsWith('h2026-'));
-    const autoOld=deposits.filter(d=>!d.manual && normWhen(d.when).slice(0,10)<='2026-12-16');
-    if(!fresh.length && !oldMonthly.length){ msg.textContent='이미 모두 가져왔어요 ('+rows.length+'건)'; return; }
-    if(!confirm('통장 내역 '+fresh.length+'건을 가져올까요?'+(oldMonthly.length?'\n예전 월별 합계 '+oldMonthly.length+'건은 지웁니다.':'')+(autoOld.length?'\n같은 기간 자동 기록 '+autoOld.length+'건도 중복 방지를 위해 지웁니다.':''))){ msg.textContent=''; return; }
-    const dels=[...oldMonthly,...autoOld];
+    const rows=[]; const prefixes=HISTORY.map(h=>h.prefix);
+    for(const h of HISTORY) rows.push(...await (await fetch(h.file+'?'+Date.now())).json());
+    const rowIds=new Set(rows.map(r=>r.id)), have=new Set(deposits.map(d=>d.id));
+    const add=rows.filter(r=>!have.has(r.id));
+    const stale=deposits.filter(d=>d.history||String(d.id).startsWith('h2026-')||(d.imported&&!rowIds.has(d.id)&&prefixes.some(p=>String(d.id).startsWith(p))));
+    const live={};
+    normalize().filter(d=>!d.manual&&!d.imported&&!d.bad).forEach(d=>{ const k=d.when.slice(0,10)+'|'+d.name+'|'+d.amount; (live[k]=live[k]||[]).push(d.id); });
+    const dupIds=[]; add.forEach(r=>{ const a=live[r.when.slice(0,10)+'|'+r.name+'|'+r.amount]; if(a&&a.length) dupIds.push(a.pop()); });
+    const dels=[...new Set([...stale.map(d=>d.id),...dupIds])];
+    if(!add.length && !dels.length){ msg.textContent=auto?'':'이미 모두 반영돼 있어요 ('+rows.length+'건)'; return; }
+    if(!auto && !confirm('통장 내역 '+add.length+'건을 가져올까요?'+(dels.length?'\n정리(삭제) '+dels.length+'건: 예전 월별 합계 또는 같은 내용의 자동 기록':''))){ msg.textContent=''; return; }
     if(DEMO){
-      const delIds=new Set(dels.map(d=>d.id)); deposits=deposits.filter(d=>!delIds.has(d.id)); fresh.forEach(r=>deposits.push({...r}));
+      const del=new Set(dels); deposits=deposits.filter(d=>!del.has(d.id)); add.forEach(r=>deposits.push({...r}));
     }else{
-      const ops=[...dels.map(d=>({del:d.id})),...fresh.map(r=>({set:r}))];
+      const ops=[...dels.map(id=>({del:id})),...add.map(r=>({set:r}))];
       for(let i=0;i<ops.length;i+=400){
         const b=db.batch();
         ops.slice(i,i+400).forEach(o=>{ if(o.del) b.delete(db.collection('deposits').doc(o.del)); else { const {id,...rest}=o.set; b.set(db.collection('deposits').doc(id),rest); } });
         await b.commit();
       }
     }
-    if(!aliases['구명호']){ aliases['구명호']='가장동대장'; await store.saveAliases(); }
-    msg.textContent='완료: '+fresh.length+'건을 가져왔어요'+(dels.length?' (정리 '+dels.length+'건)':'');
+    msg.textContent=(auto?'자동 반영: ':'완료: ')+add.length+'건 추가'+(dels.length?', '+dels.length+'건 정리':'');
     render();
   }catch(err){ msg.textContent='실패: '+err.message; }
+}
+function maybeAuto(){ if(isAdmin && depsLoaded && !autoDone){ autoDone=true; runImport(true); } }
+$('#hImport').onclick=()=>runImport(false);
+function download(name,text,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+const today=()=>new Date().toISOString().slice(0,10);
+$('#bkJson').onclick=()=>download('jukgu-backup-'+today()+'.json',JSON.stringify({exportedAt:new Date().toISOString(),aliases,deposits},null,1),'application/json');
+$('#bkCsv').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=['날짜,시각,입금자,표시이름,금액,구분,숨김'];
+  normalize().slice().reverse().forEach(d=>lines.push([d.when.slice(0,10),d.when.slice(11),d.name||'',disp(d.name||''),d.amount||'',KIND[d.kind],d.hidden?'Y':''].map(q).join(',')));
+  download('jukgu-deposits-'+today()+'.csv','\ufeff'+lines.join('\n'),'text/csv');
 };
 $('#loginBtn').onclick=async()=>{
   try{ await auth.signInWithEmailAndPassword($('#email').value.trim(),$('#pw').value); $('#loginMsg').textContent=''; }
   catch(err){ $('#loginMsg').textContent='로그인 실패: 이메일/비밀번호를 확인하세요'; }
 };
 $('#logoutBtn').onclick=()=>DEMO?setAdmin(false):auth.signOut();
-function setAdmin(v){ isAdmin=v; $('#loginBox').hidden=v; $('#adminBody').hidden=!v; render(); }
+function setAdmin(v){ isAdmin=v; $('#loginBox').hidden=v; $('#adminBody').hidden=!v; render(); maybeAuto(); }
 
 /* ===== 홈 화면 앱 (서비스 워커) ===== */
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
@@ -444,10 +455,10 @@ if(DEMO){
             {id:'d9',title:'카카오뱅크',text:'알 수 없는 형식의 알림',when:day(3)}];
   aliases={'구명호':'가장동대장'};
   $('#loginBox').hidden=true; $('#adminBody').hidden=false; isAdmin=true; revealAdmin();
-  render();
+  depsLoaded=true; render();
 }else{
   firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); auth=firebase.auth();
-  db.collection('deposits').onSnapshot(s=>{deposits=s.docs.map(d=>({id:d.id,...d.data()}));render();},e=>{$('#updated').textContent='불러오기 실패: '+e.message;});
+  db.collection('deposits').onSnapshot(s=>{deposits=s.docs.map(d=>({id:d.id,...d.data()}));depsLoaded=true;render();maybeAuto();},e=>{$('#updated').textContent='불러오기 실패: '+e.message;});
   db.doc('config/aliases').onSnapshot(s=>{aliases=(s.exists&&s.data().map)||{};render();});
   auth.onAuthStateChanged(u=>setAdmin(!!u));
 }
