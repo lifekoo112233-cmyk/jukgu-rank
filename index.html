@@ -74,7 +74,7 @@ h2{font-size:15px;margin:26px 0 8px}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green);margin-left:4px;vertical-align:1px}
 .tag.s{background:#fbf1d6;color:#9a6f10}
 .hero{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.hero img{width:48px;height:48px;border-radius:12px;flex:none}
+.hero img{width:48px;height:48px;flex:none}
 .hero h1{margin:0}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .box .cols+.cols{margin-top:6px}
@@ -103,10 +103,15 @@ h2{font-size:15px;margin:26px 0 8px}
 .whol{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .wr{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
 .wr:last-child{border-bottom:0}.wr span:first-child{flex:1}
+.wr small{color:var(--sub);font-size:11px;margin-left:3px}
+.wn{color:var(--sub);font-size:13px}
+.wr2{display:block}.wl{display:flex;justify-content:space-between;gap:8px}.wm{font-size:12px;color:var(--sub);margin-top:2px;word-break:break-all}
 .wt{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--green-soft);color:var(--green)}
 .wt.s{background:#fbeccd;color:#8a5a00}
 .tot{margin:14px 2px 0;font-size:15px;font-weight:700;color:var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
 .tot b{font-weight:800;font-variant-numeric:tabular-nums;display:block}
+.tot .tl{cursor:pointer}
+.tot .tl b::after{content:' ›';color:var(--sub);font-weight:400}
 .tot .bal{grid-column:1/-1;color:var(--green);font-size:18px}
 .tot .bal b{display:inline}
 .rc .rn small{color:var(--sub);font-size:11px;font-weight:500;margin-left:5px}
@@ -153,7 +158,7 @@ footer button{font-size:12px}
 <body>
 <div class="wrap">
   <header class="hero">
-    <img src="icons/icon-192.png" alt="">
+    <img src="icons/ball.png" alt="">
     <div><h1>처인족구회 기둥들</h1><p id="updated"></p></div>
   </header>
   <div id="demoBox"></div>
@@ -162,8 +167,8 @@ footer button{font-size:12px}
     <div class="cols"><div class="colhead">게임비</div><div class="colhead">찬조(후원)</div></div>
     <div class="cols" id="pods"></div>
   </section>
-  <div class="tot" id="tot"></div>
   <div id="rest"></div>
+  <div class="tot" id="tot"></div>
 
   <h2>최근경기</h2>
   <div id="games"></div>
@@ -290,7 +295,7 @@ const disp = n=>aliases[n]||n;
 
 const star=(cx,cy,R,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r:R;return (cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1);}).join(' ');
 const MIN_PLAYERS=4;      // 하루에 게임비를 낸 사람이 이만큼 이상이면 '경기한 날'
-let calMonth=null, STATS=null;
+let calMonth=null, STATS=null, LISTS=null;
 const MEDAL_COLORS=[['#f2c230','#b8860b','#fff2a8'],['#cfd6dd','#8a96a1','#f7f9fa'],['#d9915a','#9a5a2c','#f7d6b8']];
 const medalSvg=n=>{const c=MEDAL_COLORS[n-1];return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><polygon points="7,1 15,1 19,14 11,14" fill="#e5554f"/><polygon points="25,1 17,1 13,14 21,14" fill="#c93d38"/><circle cx="16" cy="20" r="10" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="${c[2]}" stroke-width="1.2"/><polygon points="${star(16,20,4.6,2)}" fill="${c[2]}"/></svg>`;};
 const KIND={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금',interest:'이자·캐시백'};
@@ -314,11 +319,11 @@ function render(){
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i,'game')+cell(sr[i],i,'sponsor')).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
-  $('#tot').innerHTML=`<span class="lb">누계</span><span></span><span>게임비 <b>${won(sum(game))}</b></span><span>찬조 <b>${won(sum(spon))}</b></span><span>기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span>출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(game)+sum(spon)+sum(other)+sum(intr)-sum(wdr))}</b></span>`;
+  $('#tot').innerHTML=`<span class="lb">누계</span><span></span><span class="tl" data-list="game">게임비 <b>${won(sum(game))}</b></span><span class="tl" data-list="sponsor">찬조 <b>${won(sum(spon))}</b></span><span class="tl" data-list="other">기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span class="tl" data-list="withdraw">출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(game)+sum(spon)+sum(other)+sum(intr)-sum(wdr))}</b></span>`;
   const rc=(r,K)=>r?`<div class="rc" data-n="${esc(r.name)}" data-k="${K}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
   const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3],'game')+rc(sr[a+k+3],'sponsor')).join('');
   const wasOpen=!!document.querySelector('#rest details[open]');
-  $('#rest').innerHTML=restN>0?'<div class="cols rest">'+rowsHtml(0,Math.min(2,restN))+'</div>'+(restN>2?`<details class="more"${wasOpen?' open':''}><summary>더 보기</summary><div class="cols rest">${rowsHtml(2,restN)}</div><div class="less">접기 ▴</div></details>`:''):'';
+  $('#rest').innerHTML=restN>0?`<details class="more"${wasOpen?' open':''}><summary>더 보기 (4등 이하 ${restN}줄)</summary><div class="cols rest">${rowsHtml(0,restN)}</div><div class="less">접기 ▴</div></details>`:'';
 
   // 경기일: 그날 게임비를 입금한 사람(표시 이름 기준)이 MIN_PLAYERS명 이상이면 족구를 한 날로 간주
   const byDay={};
@@ -351,6 +356,8 @@ function render(){
   for(const k of asc) for(const d of playDays[k]){ (att[disp(d.name)]=att[disp(d.name)]||new Set()).add(k); }
   const streak=n=>{ let best=0,run=0; for(const k of asc){ if(att[n]&&att[n].has(k)){run++;best=Math.max(best,run);} else run=0; } return {best,cur:run}; };
   const wd=k=>{const [y,m,dd]=k.split('-').map(Number);return m+'/'+dd+' ('+wk[new Date(y,m-1,dd).getDay()]+')';};
+  const memo=d=>{ if(d.manual||d.imported) return d.name; const t=((d.title||'')+' '+(d.text||'')).replace(/\s+/g,' ').trim(); return t.slice(0,60)||d.name; };
+  LISTS={game:game.map(d=>({n:disp(d.name),a:d.amount,w:(d.when||'').slice(0,10)})),sponsor:spon.map(d=>({n:disp(d.name),a:d.amount,w:(d.when||'').slice(0,10)})),other:other.map(d=>({n:disp(d.name),m:memo(d),a:d.amount,w:(d.when||'').slice(0,10)})),withdraw:wdr.map(d=>({n:disp(d.name),m:memo(d),a:d.amount,w:(d.when||'').slice(0,10)}))};
   STATS={N,att,streak,wd,entries:valid.filter(d=>d.kind==='game'||d.kind==='sponsor').map(d=>({n:disp(d.name),k:d.kind,a:d.amount,w:(d.when||'').slice(0,10)}))};
   $('#cnt').innerHTML=`총 경기 <span>${keys.length}회</span>`;
   $('#updated').textContent='';
@@ -406,6 +413,20 @@ $('#mAdd').onclick=async()=>{
   await store.addDeposit({name,amount,kind:$('#mKind').value,when:day+' 00:00',manual:true,title:null,text:null});
   $('#mName').value=''; $('#mAmt').value='';
 };
+function showList(kind){
+  if(!LISTS||!STATS) return; const L=(LISTS[kind]||[]).slice().sort((x,y)=>y.w.localeCompare(x.w)), tot=L.reduce((t,x)=>t+x.a,0);
+  const title={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금'}[kind]; let body;
+  if(kind==='game'){
+    const g={}; L.forEach(x=>{const o=g[x.n]||(g[x.n]={n:x.n,a:0,d:new Set()});o.a+=x.a;o.d.add(x.w);});
+    body=Object.values(g).sort((x,y)=>y.a-x.a||x.n.localeCompare(y.n,'ko')).map(o=>`<div class="wr"><span>${esc(o.n)} <small>${o.d.size}회</small></span><b>${won(o.a)}</b></div>`).join('');
+  } else if(kind==='sponsor'){
+    body=L.map(x=>`<div class="wr"><span>${STATS.wd(x.w)}</span><span class="wn">${esc(x.n)}</span><b>${won(x.a)}</b></div>`).join('');
+  } else {
+    body=L.map(x=>`<div class="wr wr2"><div class="wl"><span>${STATS.wd(x.w)}</span><b>${won(x.a)}</b></div><div class="wm">${esc(x.m||x.n)}</div></div>`).join('');
+  }
+  $('#whoc').innerHTML=`<div class="whoh"><b>${title} ${won(tot)}</b><button class="whox" aria-label="닫기">✕</button></div><div class="whol">${body||'<div class="empty">내역이 없어요</div>'}</div>`;
+  $('#who').dataset.n=''; $('#who').hidden=false; document.body.style.overflow='hidden';
+}
 function showWho(n,kind){
   if(!STATS) return; const S=STATS, a=S.att[n]||new Set(), st=S.streak(n);
   kind=kind==='sponsor'?'sponsor':'game';
@@ -425,6 +446,7 @@ document.addEventListener('click',e=>{
   if(!w.hidden){
     const tb=e.target.closest('[data-wk]'); if(tb){ showWho(w.dataset.n,tb.dataset.wk); return; }
     if(e.target===w||e.target.closest('.whox')){ w.hidden=true; document.body.style.overflow=''; } return; }
+  const tl=e.target.closest('[data-list]'); if(tl){ showList(tl.dataset.list); return; }
   const t=e.target.closest('[data-n]'); if(t) showWho(t.dataset.n,t.dataset.k);
   const lb=e.target.closest('.less'); if(lb){ const d=lb.closest('details'); d.open=false; d.scrollIntoView({block:'center'}); }
 });
