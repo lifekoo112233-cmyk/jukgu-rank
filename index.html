@@ -239,6 +239,7 @@ function normWhen(w){
 function normalize(){
   const seen=new Set(), out=[];
   for(const d of deposits){
+    if(d.history || String(d.id).startsWith('h2026-')) continue;   // 예전 월별 합계(통장 내역으로 대체됨)는 집계에서 제외
     let name=d.name, amount=d.amount, bad=false;
     if(d.name==null && /(?<!입)출금/.test((d.title||'')+' '+(d.text||''))) continue;   // 출금 알림은 기록에서 제외
     if(name==null || amount==null){
