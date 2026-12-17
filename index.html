@@ -286,7 +286,7 @@ function normalize(){
     }
     if(!name || !amount) bad=true;
     const wn=normWhen(d.when);
-    const kind=['game','sponsor','other','withdraw','interest'].includes(d.kind)?d.kind:(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':/이자|캐시백/.test((d.title||'')+' '+(d.text||''))?'interest':'game');
+    const kind=['game','sponsor','other','withdraw','interest'].includes(d.kind)?d.kind:(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':/이자|캐시백/.test((d.title||'')+' '+(d.text||''))?'other':'game');
     out.push({...d,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
   }
   out.sort((a,b)=>(b.when||'').localeCompare(a.when||''));
