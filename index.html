@@ -134,7 +134,7 @@ h2{font-size:15px;margin:26px 0 8px}
 .tot .bal b{display:inline}
 .rc .rn small{color:var(--sub);font-size:12px;font-weight:500;margin-left:5px}
 .rc .ra{font-size:14px;font-variant-numeric:tabular-nums}
-.tot .lb{color:var(--green)}
+.tot .lb{color:var(--green);grid-column:1/-1;font-size:14px;white-space:nowrap}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
 .day>.dayh,.day>summary{padding:11px 14px;font-weight:650;font-size:15px;display:flex;justify-content:space-between;gap:8px;cursor:default;list-style:none}
 .day>summary{cursor:pointer;color:var(--sub);font-weight:500}
@@ -343,7 +343,7 @@ function render(){
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i,'game')+cell(sr[i],i,'sponsor')).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
-  $('#tot').innerHTML=`<span class="lb">누계</span><span></span><span class="tl" data-list="game">게임비 <b>${won(sum(game))}</b></span><span class="tl" data-list="sponsor">찬조 <b>${won(sum(spon))}</b></span><span class="tl" data-list="other">기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span class="tl" data-list="withdraw">출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(validAll.filter(d=>d.kind!=='withdraw'))-sum(validAll.filter(d=>d.kind==='withdraw')))}</b></span>`;
+  $('#tot').innerHTML=`<span class="lb">누계 : 총 수입 ${won(sum(game)+sum(spon)+sum(other)+sum(intr))}, 출금 ${won(sum(wdr))}</span><span class="tl" data-list="game">게임비 <b>${won(sum(game))}</b></span><span class="tl" data-list="sponsor">찬조 <b>${won(sum(spon))}</b></span><span class="tl" data-list="other">기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span class="tl" data-list="withdraw">출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(validAll.filter(d=>d.kind!=='withdraw'))-sum(validAll.filter(d=>d.kind==='withdraw')))}</b></span>`;
   const rc=(r,K)=>r?`<div class="rc" data-n="${esc(r.name)}" data-k="${K}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회${K==='game'?'참가':''}</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
   const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3],'game')+rc(sr[a+k+3],'sponsor')).join('');
   const wasOpen=!!document.querySelector('#rest details[open]');
