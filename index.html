@@ -234,6 +234,7 @@ footer button{font-size:12px}
       <h2>입금 내역 관리</h2>
       <div class="note">빨간색은 알림에서 이름/금액을 못 읽은 건입니다. '수정'으로 직접 입력하세요.</div>
       <div id="depList"></div>
+      <details id="rmBox" hidden><summary></summary><div id="rmList"></div></details>
       <div class="row" style="margin-top:12px"><button class="ghost small" id="logoutBtn">로그아웃</button></div>
     </div>
   </section>
@@ -295,6 +296,7 @@ function normWhen(w){
 function normalize(){
   const out=[];
   for(const d of deposits){
+    if(d.removed) continue;   // 관리자가 삭제한 통장 내역(다시 가져오지 않도록 표시만 남김)
     if(d.history || String(d.id).startsWith('h2026-')) continue;   // 예전 월별 합계(통장 내역으로 대체됨)는 집계에서 제외
     let name=d.name, amount=d.amount, bad=false;
     if(d.name==null && /(?<!입)출금/.test((d.title||'')+' '+(d.text||''))) continue;   // 출금 알림은 기록에서 제외
@@ -407,6 +409,9 @@ function renderAdmin(all){
       </div>
       ${d.manual?'':`<div class="raw">${esc(((d.title||'')+' / '+(d.text||'')).slice(0,160))}</div>`}
     </div>`).join('') || '<div class="note">내역 없음</div>';
+  const rm=deposits.filter(d=>d.removed).sort((a,b)=>(b.when||'').localeCompare(a.when||''));
+  $('#rmBox').hidden=!rm.length; $('#rmBox summary').textContent='삭제한 통장 내역 '+rm.length+'건';
+  $('#rmList').innerHTML=rm.map(d=>`<div class="dep hid"><div class="t">${esc(normWhen(d.when))} · ${esc(d.name)} ${won(d.amount)}</div><div><button class="ghost small" data-unrm="${esc(d.id)}">되살리기</button></div></div>`).join('');
 }
 
 /* ===== 저장소 계층 (Firestore 또는 데모 메모리) ===== */
@@ -414,7 +419,11 @@ const store = {
   async saveAliases(){ if(DEMO){render();return;} await db.doc('config/aliases').set({map:aliases}); },
   async addDeposit(o){ if(DEMO){deposits.push({id:'m'+Date.now(),...o});render();return;} await db.collection('deposits').add(o); },
   async patch(id,o){ if(DEMO){Object.assign(deposits.find(d=>d.id===id),o);render();return;} await db.collection('deposits').doc(id).update(o); },
-  async remove(id){ if(DEMO){deposits=deposits.filter(d=>d.id!==id);render();return;} await db.collection('deposits').doc(id).delete(); }
+  async remove(id){
+    // 통장 내역 파일에서 가져온 건은 완전히 지우면 다음 접속 때 다시 들어오므로 '삭제됨' 표시만 한다
+    const cur=deposits.find(d=>d.id===id); if(cur&&cur.imported) return this.patch(id,{removed:true});
+    if(DEMO){deposits=deposits.filter(d=>d.id!==id);render();return;} await db.collection('deposits').doc(id).delete();
+  }
 };
 
 /* ===== 이벤트 ===== */
@@ -503,6 +512,7 @@ document.addEventListener('click',async e=>{
     calMonth=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); render();
   }
   else if(t.dataset.rm){ if(confirm('이 입금 내역을 삭제할까요?')) await store.remove(t.dataset.rm); }
+  else if(t.dataset.unrm) await store.patch(t.dataset.unrm,{removed:false});
   else if(t.dataset.hide){ const d=deposits.find(x=>x.id===t.dataset.hide); await store.patch(d.id,{hidden:!d.hidden}); }
   else if(t.dataset.split){
     const cur=normalize().find(x=>x.id===t.dataset.split); if(!cur||cur.bad) return;
