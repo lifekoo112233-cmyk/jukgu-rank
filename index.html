@@ -236,6 +236,7 @@ footer button{font-size:12px}
       <div id="depList"></div>
       <details id="rmBox" hidden><summary></summary><div id="rmList"></div></details>
       <div class="row" style="margin-top:12px"><button class="ghost small" id="logoutBtn">로그아웃</button></div>
+      <div class="note" id="yrMode"></div>
     </div>
   </section>
 </div>
@@ -281,6 +282,7 @@ function parseKakao(title, text){
 let deposits = [];      // {id, title,text,when,name,amount,hidden,manual}
 let aliases = {};       // 입금자명 -> 표시이름
 let isAdmin = false;
+let loadMode='', book=null, depsLoaded=false;   // loadMode: 'year'(올해만) | 'all'(전체)
 let db=null, auth=null, DEMO=!FIREBASE_CONFIG;
 
 const $ = s=>document.querySelector(s);
@@ -323,7 +325,7 @@ const KIND={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출
 function render(){
   const all = normalize();
   const validAll = all.filter(d=>!d.bad && !d.hidden);
-  const yrs=[...new Set(validAll.map(d=>(d.when||'').slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())]))].sort().reverse();
+  const yrs=[...new Set(validAll.map(d=>(d.when||'').slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())],loadMode==='year'?book.years:[]))].sort().reverse();
   if(!YEAR||!yrs.includes(YEAR)) YEAR=yrs[0];
   const ysel=$('#yr'); const yhtml=yrs.map(y=>`<option value="${y}"${y===YEAR?' selected':''}>${y}년</option>`).join('');
   if(ysel.innerHTML!==yhtml) ysel.innerHTML=yhtml;
@@ -345,7 +347,7 @@ function render(){
     : `<div class="pod none"><div class="rk">${medalSvg(i+1)}</div><div class="pn">-</div></div>`;
   $('#pods').innerHTML=[0,1,2].map(i=>cell(gr[i],i,'game')+cell(sr[i],i,'sponsor')).join('');
   const sum=l=>l.reduce((s,d)=>s+d.amount,0);
-  $('#tot').innerHTML=`<span class="lb">누계 : 총 수입 ${won(sum(game)+sum(spon)+sum(other)+sum(intr))}</span><span class="tl" data-list="game">게임비 <b>${won(sum(game))}</b></span><span class="tl" data-list="sponsor">찬조 <b>${won(sum(spon))}</b></span><span class="tl" data-list="other">기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span class="tl" data-list="withdraw">출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(sum(validAll.filter(d=>d.kind!=='withdraw'))-sum(validAll.filter(d=>d.kind==='withdraw')))}</b></span>`;
+  $('#tot').innerHTML=`<span class="lb">누계 : 총 수입 ${won(sum(game)+sum(spon)+sum(other)+sum(intr))}</span><span class="tl" data-list="game">게임비 <b>${won(sum(game))}</b></span><span class="tl" data-list="sponsor">찬조 <b>${won(sum(spon))}</b></span><span class="tl" data-list="other">기타후원 <b>${won(sum(other))}</b></span>${wdr.length?`<span class="tl" data-list="withdraw">출금 <b>${won(sum(wdr))}</b></span>`:'<span></span>'}<span class="bal">현재금액 <b>${won(balanceOf(validAll))}</b></span>`;
   const rc=(r,K)=>r?`<div class="rc" data-n="${esc(r.name)}" data-k="${K}"><div class="rn">${esc(r.name)}${r.count?`<small>${r.count}회${K==='game'?'참가':''}</small>`:''}</div><div class="ra">${won(r.total)}</div></div>`:'<div></div>';
   const restN=Math.max(gr.length,sr.length)-3, rowsHtml=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,k)=>rc(gr[a+k+3],'game')+rc(sr[a+k+3],'sponsor')).join('');
   const wasOpen=!!document.querySelector('#rest details[open]');
@@ -414,9 +416,69 @@ function renderAdmin(all){
   $('#rmList').innerHTML=rm.map(d=>`<div class="dep hid"><div class="t">${esc(normWhen(d.when))} · ${esc(d.name)} ${won(d.amount)}</div><div><button class="ghost small" data-unrm="${esc(d.id)}">되살리기</button></div></div>`).join('');
 }
 
+/* ===== 연도별로 읽기 (Firestore 하루 읽기 한도 절약) =====
+   - 방문자: 올해 기록만 읽고, 지난 연도는 고를 때 그 해만 읽는다.
+   - 관리자: 항상 전체를 읽는다(통장 내역 비교·백업에 전체가 필요).
+   - 지난 연도 잔액·연도 목록(config/aliases 의 book)은 관리자가 앱을 열 때 자동으로 계산해 저장한다.
+   - book 이 없거나 올해 것이 아니거나 읽기에 실패하면 예전처럼 전체를 읽는다. */
+const thisYear=()=>String(new Date().getFullYear());
+const signed=d=>d.kind==='withdraw'?-d.amount:d.amount;
+function balanceOf(l){
+  if(loadMode!=='year') return l.reduce((s,d)=>s+signed(d),0);
+  return book.carry+l.filter(d=>(d.when||'').slice(0,4)===book.year).reduce((s,d)=>s+signed(d),0);
+}
+const validBook=b=>!!b&&b.year===thisYear()&&typeof b.carry==='number'&&Array.isArray(b.years);
+function makeBook(){
+  const y=thisYear(); let carry=0; const years=new Set();
+  for(const d of deposits){   // 저장된 날짜가 '연도 4자리'로 시작하지 않으면 연도별로 골라 읽을 수 없음
+    const n=normWhen(d.when); if(/^\d{4}-/.test(n) && !(typeof d.when==='string' && d.when.startsWith(n.slice(0,4)))) return null;
+  }
+  for(const d of normalize()){
+    if(d.bad||d.hidden) continue; const dy=(d.when||'').slice(0,4);
+    if(dy!==y){ carry+=signed(d); if(/^\d{4}$/.test(dy)) years.add(dy); }
+  }
+  return {year:y,carry,years:[...years].sort()};
+}
+async function saveBook(){
+  if(!isAdmin||loadMode!=='all'||!depsLoaded) return;
+  const b=makeBook(), note=t=>{ $('#yrMode').textContent='연도별로 읽기: '+t; };
+  if(!b) return note('꺼짐 (날짜 형식이 달라 전체를 읽는 중)');
+  try{
+    if(JSON.stringify(book&&[book.year,book.carry,book.years])!==JSON.stringify([b.year,b.carry,b.years]))
+      await db.doc('config/aliases').set({book:b},{mergeFields:['book']});
+    book=b; note('켜짐');
+  }catch(e){ note('꺼짐 (저장 권한 없음)'); }
+}
+let unsubDeps=null, pickNo=0; const pastDocs={};
+const toRows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+const yearQuery=y=>db.collection('deposits').where('when','>=',y).where('when','<',String(Number(y)+1));
+function loadAll(){
+  if(loadMode==='all') return; if(unsubDeps) unsubDeps();
+  loadMode='all'; depsLoaded=false;
+  unsubDeps=db.collection('deposits').onSnapshot(s=>{deposits=toRows(s);depsLoaded=true;render();maybeAuto();saveBook();},e=>{$('#updated').textContent='불러오기 실패: '+e.message;});
+}
+function loadYear(){
+  if(unsubDeps) unsubDeps(); loadMode='year'; depsLoaded=false; let cur=[];
+  const y=book.year; mergeYears=()=>{ deposits=[...cur,...Object.values(pastDocs).flat()]; render(); };
+  unsubDeps=yearQuery(y).onSnapshot(s=>{cur=toRows(s);mergeYears();},()=>loadAll());
+}
+let mergeYears=()=>{};
+async function pickYear(y){
+  const no=++pickNo;
+  if(loadMode==='year' && y!==book.year && !pastDocs[y]){
+    $('#updated').textContent='불러오는 중…';
+    try{ pastDocs[y]=toRows(await yearQuery(y).get()); }
+    catch(e){ $('#yr').value=YEAR; $('#updated').textContent='불러오기 실패: '+e.message; return; }
+    if(no!==pickNo) return;
+    YEAR=y; calMonth=null;
+    if(loadMode==='year') mergeYears(); else render();
+    return;
+  }
+  YEAR=y; calMonth=null; render();
+}
 /* ===== 저장소 계층 (Firestore 또는 데모 메모리) ===== */
 const store = {
-  async saveAliases(){ if(DEMO){render();return;} await db.doc('config/aliases').set({map:aliases}); },
+  async saveAliases(){ if(DEMO){render();return;} await db.doc('config/aliases').set({map:aliases},{mergeFields:['map']}); },
   async addDeposit(o){ if(DEMO){deposits.push({id:'m'+Date.now(),...o});render();return;} await db.collection('deposits').add(o); },
   async patch(id,o){ if(DEMO){Object.assign(deposits.find(d=>d.id===id),o);render();return;} await db.collection('deposits').doc(id).update(o); },
   async remove(id){
@@ -469,7 +531,7 @@ $('#mAdd').onclick=async()=>{
   });
   // 설치 가능 신호가 안 올 때(이미 설치했거나 지원 안 함)는 버튼을 숨겨 둠
 })();
-document.getElementById('yr').addEventListener('change',e=>{ YEAR=e.target.value; calMonth=null; render(); });
+document.getElementById('yr').addEventListener('change',e=>{ pickYear(e.target.value); });
 function showList(kind){
   if(!LISTS||!STATS) return; const L=(LISTS[kind]||[]).slice().sort((x,y)=>y.w.localeCompare(x.w)), tot=L.reduce((t,x)=>t+x.a,0);
   const title={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금'}[kind]; let body;
@@ -537,8 +599,9 @@ document.addEventListener('change',async e=>{
   if(t instanceof HTMLSelectElement && t.dataset.kindsel) await store.patch(t.dataset.kindsel,{kind:t.value});
 });
 const HISTORY=[{file:'history-2026.json',prefix:'h26-'}];
-let autoDone=false, depsLoaded=false;
+let autoDone=false;
 async function runImport(auto){
+  if(!depsLoaded) return;   // 전체 기록을 다 읽기 전에는 비교하지 않음(지난 기록이 다시 들어가는 것 방지)
   const msg=$('#hMsg'); if(!auto) msg.textContent='불러오는 중…';
   try{
     const rows=[]; const prefixes=HISTORY.map(h=>h.prefix);
@@ -608,9 +671,17 @@ if(DEMO){
   depsLoaded=true; render();
 }else{
   firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); auth=firebase.auth();
-  db.collection('deposits').onSnapshot(s=>{deposits=s.docs.map(d=>({id:d.id,...d.data()}));depsLoaded=true;render();maybeAuto();},e=>{$('#updated').textContent='불러오기 실패: '+e.message;});
-  db.doc('config/aliases').onSnapshot(s=>{aliases=(s.exists&&s.data().map)||{};render();});
-  auth.onAuthStateChanged(u=>setAdmin(!!u));
+  let authReady=false, cfgReady=false;
+  const start=()=>{
+    if(!authReady||!cfgReady) return;
+    if(isAdmin) loadAll(); else if(!loadMode){ if(validBook(book)) loadYear(); else loadAll(); }
+  };
+  db.doc('config/aliases').onSnapshot(s=>{
+    const x=(s.exists&&s.data())||{}; aliases=x.map||{};
+    if(loadMode!=='year') book=x.book||null; else if(validBook(x.book)&&x.book.year===book.year) book=x.book;
+    cfgReady=true; render(); start();
+  },()=>{cfgReady=true;start();});
+  auth.onAuthStateChanged(u=>{authReady=true;setAdmin(!!u);start();if(u) saveBook();});
 }
 </script>
 </body>
