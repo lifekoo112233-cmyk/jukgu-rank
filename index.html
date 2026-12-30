@@ -318,7 +318,7 @@ function normalize(){
 const disp = n=>aliases[n]||n;
 
 const star=(cx,cy,R,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r:R;return (cx+rad*Math.cos(a)).toFixed(1)+','+(cy+rad*Math.sin(a)).toFixed(1);}).join(' ');
-const MIN_PLAYERS=4;      // 하루에 게임비를 낸 사람이 이만큼 이상이면 '경기한 날'
+const MIN_PLAYERS=1;      // 하루에 게임비를 낸 사람이 이만큼 이상이면 '경기한 날'
 let calMonth=null, STATS=null, LISTS=null, YEAR=null;
 const MEDAL_COLORS=[['#f2c230','#b8860b','#fff2a8'],['#cfd6dd','#8a96a1','#f7f9fa'],['#d9915a','#9a5a2c','#f7d6b8']];
 const medalSvg=n=>{const c=MEDAL_COLORS[n-1];return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><polygon points="7,1 15,1 19,14 11,14" fill="#e5554f"/><polygon points="25,1 17,1 13,14 21,14" fill="#c93d38"/><circle cx="16" cy="20" r="10" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="${c[2]}" stroke-width="1.2"/><polygon points="${star(16,20,4.6,2)}" fill="${c[2]}"/></svg>`;};
@@ -366,7 +366,7 @@ function render(){
     const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span>${won(sum(playDays[k]))}</span>`;
     const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
     return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
-  }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 하루에 ${MIN_PLAYERS}명 이상 입금되면 경기한 날로 기록돼요</small></div>`;
+  }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 입금되면 그날이 경기한 날로 기록돼요</small></div>`;
 
   // 달력: 경기일은 빨간 테두리 + 그날 게임비 합계
   if(!calMonth||calMonth.slice(0,4)!==YEAR){ const n=new Date(); calMonth=(String(n.getFullYear())===YEAR)?n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'):YEAR+'-12'; }
