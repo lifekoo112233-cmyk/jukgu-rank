@@ -3,6 +3,7 @@
 ## 구조
 - 화면/코드: `index.html` (GitHub Pages), 데이터 저장소: Firebase Firestore(`jukgu-rank`, `deposits`, `config/aliases`)
 - 새 입금은 MacroDroid가 카카오뱅크 알림(끝자리 3793)을 Firestore에 자동 기록
+  - 알림 형식: `입금 1,000원` / `이름 → 입출금통장(3793)`, 2026-12-30부터 `모임통장 입금 2,000원` / `이름 → 모임통장(3793)`도 옴(통장 이름은 버리고 읽음)
 - 지난 통장 내역은 `history-2026.json`(날짜별)에 올리고, 관리자로 로그인한 채 앱을 열면 자동 반영(`지금 가져오기` 버튼도 있음)
 
 ## history-2026.json 규칙

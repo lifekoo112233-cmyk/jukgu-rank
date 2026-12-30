@@ -271,6 +271,7 @@ function parseKakao(title, text){
   let rest = t.replace(am[0],' ');
   rest = rest.split(/→|->|=>|▶|>/)[0];            // 화살표 뒤(내 계좌 정보)는 버림
   rest = rest.replace(/잔액.*$/,' ').replace(/\[[^\]]*\]|\([^)]*\)/g,' ');
+  rest = rest.replace(/(^|\s)\S*통장\s*(?=입금)/g,' ');   // '모임통장 입금 2,000원'처럼 앞에 붙는 통장 이름은 버림
   rest = rest.replace(/카카오뱅크/g,' ').replace(/입금(했어요|했습니다|되었습니다|완료)?/g,' ')
              .replace(/님(이|께서|으로부터)?(?=\s|$)/g,' ').replace(/(^|\s)[을를](?=\s|$)/g,' ')
              .replace(/\s+/g,' ').trim();
