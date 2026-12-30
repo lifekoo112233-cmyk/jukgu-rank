@@ -140,6 +140,11 @@ h2{font-size:15px;margin:26px 0 8px}
 .day>summary{cursor:pointer;color:var(--sub);font-weight:500}
 .day>summary::-webkit-details-marker{display:none}
 .day .dr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
+.day .amt{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.day .amt small{font-size:12px;font-weight:600;color:#a8650a}
+.day .dr.sp{background:#fff8ec}
+.day .dr.sp b{color:#a8650a}
+.day .dr.sp i{font-style:normal;font-size:11.5px;font-weight:700;color:#a8650a;border:1px solid #ecd2a4;border-radius:6px;padding:1px 6px;margin-left:6px}
 .day .hr{display:flex;align-items:center;gap:10px}
 .gebtn{border:1px solid var(--green);background:var(--card);color:var(--green);border-radius:9px;padding:6px 12px;margin:-4px -4px -4px 0;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .gebtn.on{background:var(--green);color:#fff}
@@ -378,14 +383,15 @@ function render(){
   const shown=keys.slice(0,5); if(gEdit && !shown.includes(gEdit)){ shown.push(gEdit); shown.sort().reverse(); }   // 수정 중인 날은 게임비가 모두 빠져도 계속 보여 줌
   const af=document.activeElement, focus=af&&af.dataset&&af.dataset.gname?{id:af.dataset.gname,a:af.selectionStart,b:af.selectionEnd}:null;
   $('#games').innerHTML = shown.length ? shown.map((k,i)=>{
-    const dl=playDays[k]||[], rows=rankOf(dl), [y,m,dd]=k.split('-').map(Number), ed=gEdit===k;
+    const dl=playDays[k]||[], rows=rankOf(dl), sl=spon.filter(d=>(d.when||'').slice(0,10)===k), srows=rankOf(sl), [y,m,dd]=k.split('-').map(Number), ed=gEdit===k;
     const btn=isAdmin?`<button class="gebtn${ed?' on':''}" data-gedit="${k}">${ed?'완료':'수정'}</button>`:'';
-    const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span class="hr">${won(sum(dl))}${btn}</span>`;
+    const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span class="hr"><span class="amt">${won(sum(dl))}${sl.length?`<small>찬조 ${won(sum(sl))}</small>`:''}</span>${btn}</span>`;
     if(ed){
       const list=valid.filter(d=>(d.when||'').slice(0,10)===k && GKINDS.includes(d.kind)).sort((x,y)=>x.name.localeCompare(y.name,'ko')||(x.when||'').localeCompare(y.when||'')||String(x.id).localeCompare(String(y.id)));
       return `<div class="day latest"><div class="dayh">${head}</div><div class="gehint">이름을 고치거나 구분을 누르세요. 입금 한 건씩 바뀝니다.</div>${list.map(d=>`<div class="ge"><div class="g1"><input data-gname="${esc(d.id)}" value="${esc(gDraft[d.id]??d.name)}" aria-label="이름" autocomplete="off" enterkeyhint="done"><b>${won(d.amount)}</b></div><div class="seg">${GKINDS.map(g=>`<button data-gkind="${g}" data-gid="${esc(d.id)}" class="${d.kind===g?'on':''}" aria-pressed="${d.kind===g}">${KIND[g]}</button>`).join('')}</div></div>`).join('')}</div>`;
     }
-    const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
+    const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('')
+      +srows.map(r=>`<div class="dr sp"><span>${esc(r.name)}<i>찬조</i></span><b>${won(r.total)}</b></div>`).join('');   // 찬조는 누구에게나 보임(분류는 관리자가)
     return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
   }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 입금되면 그날이 경기한 날로 기록돼요</small></div>`;
   if(focus){ const el=[...document.querySelectorAll('[data-gname]')].find(x=>x.dataset.gname===focus.id); if(el){ el.focus({preventScroll:true}); el.setSelectionRange(focus.a,focus.b); } }
