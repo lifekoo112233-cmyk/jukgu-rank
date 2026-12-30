@@ -140,6 +140,17 @@ h2{font-size:15px;margin:26px 0 8px}
 .day>summary{cursor:pointer;color:var(--sub);font-weight:500}
 .day>summary::-webkit-details-marker{display:none}
 .day .dr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
+.day .hr{display:flex;align-items:center;gap:10px}
+.gebtn{border:1px solid var(--green);background:var(--card);color:var(--green);border-radius:9px;padding:6px 12px;margin:-4px -4px -4px 0;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.gebtn.on{background:var(--green);color:#fff}
+.ge{padding:12px 14px;border-top:1px solid var(--line)}
+.ge .g1{display:flex;align-items:center;gap:8px}
+.ge input{flex:1;min-width:0;width:auto;margin:0;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit}
+.ge .g1 b{white-space:nowrap;font-size:15px}
+.ge .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.ge .seg button{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:9px;padding:10px 0;font:inherit;font-size:14px;cursor:pointer}
+.ge .seg button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.gehint{padding:9px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
 .day.latest{border-color:#cfe5d8}
 .day.latest>.dayh{background:var(--green-soft);color:var(--green)}
 .tag.o{background:#e9ecef;color:#5d6a75}
@@ -310,7 +321,7 @@ function normalize(){
     if(!name || !amount) bad=true;
     const wn=normWhen(d.when);
     const kind=['game','sponsor','other','withdraw','interest'].includes(d.kind)?d.kind:(/찬조/.test((d.title||'')+' '+(d.text||''))?'sponsor':/이자|캐시백/.test((d.title||'')+' '+(d.text||''))?'other':'game');
-    out.push({...d,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
+    out.push({...d,named:d.name!=null,when:wn,kind,name,amount,bad,month:/^\d{4}-\d{2}/.test(wn)?wn.slice(0,7):null});
   }
   out.sort((a,b)=>(b.when||'').localeCompare(a.when||''));
   return out;
@@ -322,6 +333,8 @@ const MIN_PLAYERS=1;      // 하루에 게임비를 낸 사람이 이만큼 이�
 let calMonth=null, STATS=null, LISTS=null, YEAR=null;
 const MEDAL_COLORS=[['#f2c230','#b8860b','#fff2a8'],['#cfd6dd','#8a96a1','#f7f9fa'],['#d9915a','#9a5a2c','#f7d6b8']];
 const medalSvg=n=>{const c=MEDAL_COLORS[n-1];return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><polygon points="7,1 15,1 19,14 11,14" fill="#e5554f"/><polygon points="25,1 17,1 13,14 21,14" fill="#c93d38"/><circle cx="16" cy="20" r="10" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="${c[2]}" stroke-width="1.2"/><polygon points="${star(16,20,4.6,2)}" fill="${c[2]}"/></svg>`;};
+const GKINDS=['game','sponsor','other'];
+let gEdit=null, gDraft={};   // 최근경기에서 수정 중인 날짜, 아직 저장 전인 이름
 const KIND={game:'게임비',sponsor:'찬조',other:'기타후원',withdraw:'출금',interest:'이자·캐시백'};
 function render(){
   const all = normalize();
@@ -361,12 +374,21 @@ function render(){
   for(const [k,l] of Object.entries(byDay)){ if(new Set(l.map(d=>disp(d.name))).size>=MIN_PLAYERS) playDays[k]=l; }
   const keys=Object.keys(playDays).sort().reverse();
   const wk=['일','월','화','수','목','금','토'];
-  $('#games').innerHTML = keys.length ? keys.slice(0,5).map((k,i)=>{
-    const rows=rankOf(playDays[k]); const [y,m,dd]=k.split('-').map(Number);
-    const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span>${won(sum(playDays[k]))}</span>`;
+  if(gEdit && (!isAdmin || gEdit.slice(0,4)!==YEAR)){ gEdit=null; gDraft={}; }
+  const shown=keys.slice(0,5); if(gEdit && !shown.includes(gEdit)){ shown.push(gEdit); shown.sort().reverse(); }   // 수정 중인 날은 게임비가 모두 빠져도 계속 보여 줌
+  const af=document.activeElement, focus=af&&af.dataset&&af.dataset.gname?{id:af.dataset.gname,a:af.selectionStart,b:af.selectionEnd}:null;
+  $('#games').innerHTML = shown.length ? shown.map((k,i)=>{
+    const dl=playDays[k]||[], rows=rankOf(dl), [y,m,dd]=k.split('-').map(Number), ed=gEdit===k;
+    const btn=isAdmin?`<button class="gebtn${ed?' on':''}" data-gedit="${k}">${ed?'완료':'수정'}</button>`:'';
+    const head=`<span>${m}/${dd} (${wk[new Date(y,m-1,dd).getDay()]}) · ${rows.length}명</span><span class="hr">${won(sum(dl))}${btn}</span>`;
+    if(ed){
+      const list=valid.filter(d=>(d.when||'').slice(0,10)===k && GKINDS.includes(d.kind)).sort((x,y)=>x.name.localeCompare(y.name,'ko')||(x.when||'').localeCompare(y.when||'')||String(x.id).localeCompare(String(y.id)));
+      return `<div class="day latest"><div class="dayh">${head}</div><div class="gehint">이름을 고치거나 구분을 누르세요. 입금 한 건씩 바뀝니다.</div>${list.map(d=>`<div class="ge"><div class="g1"><input data-gname="${esc(d.id)}" value="${esc(gDraft[d.id]??d.name)}" aria-label="이름" autocomplete="off" enterkeyhint="done"><b>${won(d.amount)}</b></div><div class="seg">${GKINDS.map(g=>`<button data-gkind="${g}" data-gid="${esc(d.id)}" class="${d.kind===g?'on':''}" aria-pressed="${d.kind===g}">${KIND[g]}</button>`).join('')}</div></div>`).join('')}</div>`;
+    }
     const body=rows.map(r=>`<div class="dr"><span>${esc(r.name)}</span><b>${won(r.total)}</b></div>`).join('');
     return i===0?`<div class="day latest"><div class="dayh">${head}</div>${body}</div>`:`<details class="day"><summary>${head}</summary>${body}</details>`;
   }).join('') : `<div class="empty">아직 경기 기록이 없어요<br><small>게임비가 입금되면 그날이 경기한 날로 기록돼요</small></div>`;
+  if(focus){ const el=[...document.querySelectorAll('[data-gname]')].find(x=>x.dataset.gname===focus.id); if(el){ el.focus({preventScroll:true}); el.setSelectionRange(focus.a,focus.b); } }
 
   // 달력: 경기일은 빨간 테두리 + 그날 게임비 합계
   if(!calMonth||calMonth.slice(0,4)!==YEAR){ const n=new Date(); calMonth=(String(n.getFullYear())===YEAR)?n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'):YEAR+'-12'; }
@@ -385,7 +407,7 @@ function render(){
   for(const k of asc) for(const d of playDays[k]){ (att[disp(d.name)]=att[disp(d.name)]||new Set()).add(k); }
   const streak=n=>{ let best=0,run=0; for(const k of asc){ if(att[n]&&att[n].has(k)){run++;best=Math.max(best,run);} else run=0; } return {best,cur:run}; };
   const wd=k=>{const [y,m,dd]=k.split('-').map(Number);return m+'/'+dd+' ('+wk[new Date(y,m-1,dd).getDay()]+')';};
-  const memo=d=>{ if(d.manual||d.imported) return d.name; const t=((d.title||'')+' '+(d.text||'')).replace(/\s+/g,' ').trim(); return t.slice(0,60)||d.name; };
+  const memo=d=>{ if(d.manual||d.imported||d.named) return d.name; const t=((d.title||'')+' '+(d.text||'')).replace(/\s+/g,' ').trim(); return t.slice(0,60)||d.name; };
   LISTS={game:game.map(d=>({n:disp(d.name),a:d.amount,w:(d.when||'').slice(0,10)})),sponsor:spon.map(d=>({n:disp(d.name),a:d.amount,w:(d.when||'').slice(0,10)})),other:other.map(d=>({n:disp(d.name),m:memo(d),a:d.amount,w:(d.when||'').slice(0,10)})),withdraw:wdr.map(d=>({n:disp(d.name),m:memo(d),a:d.amount,w:(d.when||'').slice(0,10)}))};
   STATS={N,att,streak,wd,entries:valid.filter(d=>d.kind==='game'||d.kind==='sponsor').map(d=>({n:disp(d.name),k:d.kind,a:d.amount,w:(d.when||'').slice(0,10)}))};
   $('#cnt').innerHTML=`총 경기 <span>${keys.length}회</span>`;
@@ -488,6 +510,24 @@ const store = {
     if(DEMO){deposits=deposits.filter(d=>d.id!==id);render();return;} await db.collection('deposits').doc(id).delete();
   }
 };
+
+/* ===== 최근경기에서 바로 수정 (관리자만) ===== */
+const gFail=e=>alert('저장하지 못했어요: '+e.message);
+function gSaveName(id){
+  if(!(id in gDraft)) return; const v=gDraft[id].trim(); delete gDraft[id];
+  const cur=normalize().find(d=>d.id===id); if(!cur) return;
+  if(!v||v===cur.name){ render(); return; }   // 빈 이름은 저장하지 않고 원래대로
+  store.patch(id,{name:v}).catch(gFail);
+}
+document.addEventListener('input',e=>{ if(e.target.dataset.gname) gDraft[e.target.dataset.gname]=e.target.value; });
+document.addEventListener('change',e=>{ if(e.target.dataset.gname) setTimeout(gSaveName,250,e.target.dataset.gname); });   // 칸을 벗어나면 저장(누르던 버튼이 먼저 처리되도록 잠깐 뒤에)
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset.gname) e.target.blur(); });
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-gedit]'), k=e.target.closest('[data-gkind]'); if(!isAdmin||(!g&&!k)) return;
+  if(k){ if(!k.classList.contains('on')) store.patch(k.dataset.gid,{kind:k.dataset.gkind}).catch(gFail); return; }
+  e.preventDefault(); Object.keys(gDraft).forEach(gSaveName);
+  gEdit=gEdit===g.dataset.gedit?null:g.dataset.gedit; render();
+});
 
 /* ===== 이벤트 ===== */
 /* 관리자 화면은 평소 보이지 않음: 주소 끝에 #admin 을 붙여 열거나, 맨 위 제목을 5번 연속 누르면 나타남 */
